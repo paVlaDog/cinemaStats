@@ -11,7 +11,7 @@ const genres = [...new Set(films.flatMap(f => Array.isArray(f.genres) ? f.genres
 const translations = window.CINEMA_TRANSLATIONS || {};
 const genreLabel = genre => translations.genres?.[genre] || genre;
 const awardCategoryLabel = category => {
-  let label = translations.oscarCategories?.[category] || category || 'Премия «Оскар»';
+  let label = translations.awardCategories?.[category] || translations.oscarCategories?.[category] || category || 'Премия «Оскар»';
   if (label !== 'Лучший фильм') label = label.replace(/^Лучш(?:ий|ая|ее|ие)\s+/, '');
   const compactLabels = [
     [/^мужская роль$/i, 'Актёр'],
@@ -95,13 +95,15 @@ function renderAwards(awards = []) {
   if (!awards.length) return '';
   return `<ul class="awards">${[...awards].sort(compareAwards).map(award => {
     const winner = award.result === 'winner';
+    const selected = award.result === 'selected';
     const category = awardCategoryLabel(award.category);
-    const status = winner ? 'Победа' : 'Номинация';
+    const status = winner ? 'Победа' : selected ? 'В списке' : 'Номинация';
+    const style = winner || selected ? 'award-winner' : 'award-nomination';
     const label = `${status}: ${category}`;
     const content = award.source_url
       ? `<a href="${escapeHTML(award.source_url)}" target="_blank" rel="noreferrer" aria-label="${escapeHTML(label)}">${escapeHTML(category)}</a>`
       : `<span aria-label="${escapeHTML(label)}">${escapeHTML(category)}</span>`;
-    return `<li class="award-chip ${winner ? 'award-winner' : 'award-nomination'}" title="${escapeHTML(label)}">${content}</li>`;
+    return `<li class="award-chip ${style}" title="${escapeHTML(label)}">${content}</li>`;
   }).join('')}</ul>`;
 }
 

@@ -1,4 +1,7 @@
 window.CINEMA_TRANSLATIONS = {
+  awardCategories: {
+    'TIFF TOP 100': 'Топ-100 TIFF',
+  },
   genres: {
     Action: 'Боевик',
     Adventure: 'Приключения',

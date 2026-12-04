@@ -1,0 +1,101 @@
+﻿rank,tiff_title,tiff_director,imdb_id,imdb_year,match_status
+1,THE PASSION OF JOAN OF ARC,Carl Theodor Dreyer,tt0019254,1928,matched
+2,CITIZEN KANE,Orson Welles,tt0033467,1941,matched
+3,L'AVVENTURA,Michaelangelo Antonioni,tt0053619,1960,matched
+4,THE GODFATHER,Francis Ford Coppola,tt0068646,1972,matched
+5,PICKPOCKET,Robert Bresson,tt0053168,1959,matched
+6,SEVEN SAMURAI,Akira Kurosawa,tt0047478,1954,matched
+7,PATHER PANCHALI,Satyajit Ray,tt0048473,1955,matched
+8,CASABLANCA,Michael Curtiz,tt0034583,1942,matched
+9,MAN WITH A MOVIE CAMERA,Dziga Vertov,tt0019760,1929,matched
+10,BICYCLE THIEVES,Vittorio De Sica,tt0040522,1948,matched
+11,ALI: FEAR EATS THE SOUL,Rainer Werner Fassbinder,tt0071141,1974,manual
+12,8 ½,Federico Fellini,tt0056801,1963,matched
+13,BATTLESHIP POTEMKIN,Sergei Eisenstein,tt0015648,1925,matched
+14,RASHOMON,Akira Kurosawa,tt0042876,1950,matched
+15,TOKYO STORY,Yasujiro Ozu,tt0046438,1953,matched
+16,THE 400 BLOWS,François Truffaut,tt0053198,1959,matched
+17,UGETSU,Kenji Mizoguchi,tt0046478,1953,matched
+18,BREATHLESS,Jean-Luc Godard,tt0053472,1960,matched
+19,L'ATALANTE,Jean Vigo,tt0024844,1934,matched
+20,CINEMA PARADISO,Giuseppe Tornatore,tt0095765,1988,matched
+21,LA GRANDE ILLUSION,Jean Renoir,tt0028950,1937,matched
+22,LAWRENCE OF ARABIA,David Lean,tt0056172,1962,matched
+23,PERSONA,Ingmar Bergman,tt0060827,1966,matched
+24,GONE WITH THE WIND,Victor Fleming,tt0031381,1939,matched
+25,SUNRISE,F.W. Murnau,tt0018455,1927,matched
+26,2001: A SPACE ODYSSEY,Stanley Kubrick,tt0062622,1968,matched
+27,VOYAGE IN ITALY,Roberto Rossellini,tt0046511,1954,manual
+28,AMÉLIE,Jean-Pierre Jeunet,tt0211915,2001,matched
+29,CITY LIGHTS,Charlie Chaplin,tt0021749,1931,manual
+30,STAR WARS,George Lucas,tt0076759,1977,matched
+31,SHERLOCK JR.,Buster Keaton,tt0015324,1924,matched
+32,RULES OF THE GAME,Jean Renoir,tt0031885,1939,manual
+33,THE LEOPARD,Luchino Visconti,tt0057091,1963,matched
+34,LA DOLCE VITA,Federico Fellini,tt0053779,1960,matched
+35,L’ARRIVÉE D’UN TRAIN À LA CIOTAT,Frères LumiereLouis Lumière and Auguste Lumière,tt0000012,1896,matched
+36,THE WIZARD OF OZ,Victor Fleming,tt0032138,1939,matched
+37,LA JETÉE,Chris Marker,tt0056119,1962,matched
+38,VERTIGO,Alfred Hitchcock,tt0052357,1958,matched
+39,NIGHT AND FOG,Alain Resnais,tt0048434,1956,matched
+40,PULP FICTION,Quentin Tarantino,tt0110912,1994,matched
+41,THE SEARCHERS,John Ford,tt0049730,1956,matched
+42,SLUMDOG MILLIONAIRE,Danny Boyle,tt1010048,2008,matched
+43,THE CONFORMIST,Bernardo Bertolucci,tt0065571,1970,matched
+44,CITY OF GOD,Fernando Meirelles,tt0317248,2002,matched
+45,TAXI DRIVER,Martin Scorsese,tt0075314,1976,matched
+46,APOCALYPSE NOW,Francis Ford Coppola,tt0078788,1979,matched
+47,"SALÓ, OR THE 120 DAYS OF SODOM",Pier Paolo Pasolini,tt0073650,1975,matched
+48,THE SEVENTH SEAL,Ingmar Bergma,tt0050976,1957,matched
+49,LE VOYAGE DANS LA LUNE,Georges Méliès,tt0000417,1902,matched
+50,METROPOLIS,Fritz Lang,tt0017136,1927,matched
+51,THE BATTLE OF ALGIERS,Gillo Pontecorvo,tt0058946,1966,matched
+52,IN THE MOOD FOR LOVE,Wong Kar Wai,tt0118694,2000,matched
+53,VIRIDIANA,Luis Buñuel,tt0055601,1961,matched
+54,LIFE IS BEAUTIFUL,Roberto Benigni,tt0118799,1997,matched
+55,THE SORROW AND THE PITY,Marcel Ophüls,tt0066904,1969,manual
+56,PAN'S LABYRINTH,Guillermo del Toro,tt0457430,2006,matched
+57,THE EARRINGS OF MADAME DE…,Max Ophüls,tt0046022,1953,matched
+58,BLADE RUNNER,Ridley Scott,tt0083658,1982,matched
+59,THROUGH THE OLIVE TREES,Abbas Kiarostami,tt0111845,1994,matched
+60,LES ENFANTS DU PARADIS,Marcel Carné,tt0037674,1945,matched
+61,BRINGING UP BABY,Howard Hawks,tt0029947,1938,matched
+62,SINGIN' IN THE RAIN,Stanley Donen,tt0045152,1952,matched
+63,JOHNNY GUITAR,Nicholas Ray,tt0047136,1954,matched
+64,A CLOCKWORK ORANGE,Stanley Kubrick,tt0066921,1971,matched
+65,MEMORIES OF UNDERDEVELOPMENT,Tomás Gutiérrez Alea,tt0063291,1968,matched
+66,M,Fritz Lang,tt0022100,1931,matched
+67,SCORPIO RISING,Kenneth Anger,tt0058555,1963,matched
+68,PSYCHO,Alfred Hitchcock,tt0054215,1960,matched
+69,DUST IN THE WIND,Hou Hsiao-Hsien,tt0091406,1986,manual
+70,SCHINDLER’S LIST,Steven Spielberg,tt0108052,1993,matched
+71,NASHVILLE,Robert Altman,tt0073440,1975,matched
+72,"CROUCHING TIGER, HIDDEN DRAGON",Ang Lee,tt0190332,2000,matched
+73,WAVELENGTH,Michael Snow,tt0127354,1967,manual
+74,JULES ET JIM,François Truffaut,tt0055032,1962,matched
+75,CHRONIQUE D’UN ÉTÉ,Edgar Morin and Jean Rouch,tt0054745,1961,manual
+76,THE LIVES OF OTHERS,Florian Henckel von Donnersmarck,tt0405094,2006,matched
+77,GREED,Erich von Stroheim,tt0015881,1924,matched
+78,SOME LIKE IT HOT,Billy Wilder,tt0053291,1959,matched
+79,JAWS,Steven Spielberg,tt0073195,1975,matched
+80,ANNIE HALL,Woody Allen,tt0075686,1977,matched
+81,THE BIRTH OF A NATION,D.W. Griffith,tt0004972,1915,matched
+82,CHUNGKING EXPRESS,Wong Kar Wai,tt0109424,1994,matched
+83,LA NOIRE DE…,Ousmane Sembene,tt0060758,1966,matched
+84,RAGING BULL,Martin Scorsese,tt0081398,1980,matched
+85,THE MALTESE FALCON,John Huston,tt0033870,1941,matched
+86,CHINATOWN,Roman Polanski,tt0071315,1974,matched
+87,ANDREI RUBLEV,Andrei Tarkovsky,tt0060107,1966,matched
+88,WINGS OF DESIRE,Wim Wenders,tt0093191,1987,matched
+89,VIDEODROME,David Cronenberg,tt0086541,1983,matched
+90,WRITTEN ON THE WIND,Douglas Sirk,tt0049966,1956,matched
+91,THE THIRD MAN,Carol Reed,tt0041959,1949,matched
+92,BLUE VELVET,David Lynch,tt0090756,1986,matched
+93,"THE GOOD, THE BAD AND THE UGLY",Sergio Leone,tt0060196,1966,matched
+94,BREAKING THE WAVES,Lars von Trier,tt0115751,1996,matched
+95,A NOS AMOURS,Maurice Pialat,tt0086650,1983,matched
+96,CLEO DE 5 A 7,Agnès Varda,tt0055852,1962,matched
+97,ALL ABOUT MY MOTHER,Pedro Almodóvar,tt0185125,1999,matched
+98,EARTH,Aleksandr Dovzhenko,tt0021571,1930,matched
+99,OLDBOY,Park Chan-wook,tt0364569,2003,matched
+100,PLAYTIME,Jacques Tati,tt0062136,1967,matched

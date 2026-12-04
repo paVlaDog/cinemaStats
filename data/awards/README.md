@@ -15,3 +15,7 @@ The upstream data project identifies the dataset under the BSD 2-Clause license;
 ## Fields
 
 The TSV header lists ceremony, honored year, class, canonical and source category names, film/title ID, nominee names/IDs, winner flag, and citation/details. Pipe characters (`|`) separate multiple works or nominees in a single record.
+
+## TIFF Essential 100
+
+`tiff_essential_100.csv` contains the 100 numbered film entries from TIFF's [The Essential 100](https://www.tiff08.ca/essential/about/essential100/) page, along with director names and IMDb ID crosswalks. TIFF describes this list as the merge of one 100-film list selected by TIFF curators and another selected by TIFF stakeholders. The site page is the source for rank, title, and director; IMDb IDs were matched against the local IMDb table or checked against IMDb title pages. `scripts/import_tiff_essential_100.py` downloads the list and rebuilds the crosswalk. Entries marked `manual` in the CSV use reviewed ID matches.

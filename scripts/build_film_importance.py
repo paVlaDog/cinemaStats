@@ -22,12 +22,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RATINGS = ROOT / "data/imdb/title.ratings.tsv.gz"
 DEFAULT_BASICS = ROOT / "data/imdb/title.basics.tsv.gz"
 DEFAULT_OSCARS = ROOT / "data/awards/oscars.tsv"
+DEFAULT_TIFF = ROOT / "data/awards/tiff_essential_100.csv"
 DEFAULT_OUTPUT = ROOT / "data/local/film_importance.csv"
 DEFAULT_CREW = ROOT / "data/imdb/title.crew.tsv.gz"
 DEFAULT_PRINCIPALS = ROOT / "data/imdb/title.principals.tsv.gz"
 DEFAULT_NAMES = ROOT / "data/imdb/name.basics.tsv.gz"
 MINIMUM_VOTES = 5_000
-POPULARITY_RATIO_REFERENCE = 1_000
 BEST_PICTURE_CATEGORIES = {
     "BEST PICTURE", "BEST MOTION PICTURE", "OUTSTANDING MOTION PICTURE",
     "OUTSTANDING PICTURE", "OUTSTANDING PRODUCTION",
@@ -37,7 +37,10 @@ BEST_PICTURE_WIN_BONUS = 1.0
 BEST_PICTURE_NOMINATION_BONUS = 0.2
 CATEGORY_WIN_BONUS = 0.1
 CATEGORY_NOMINATION_BONUS = 0.02
-SCORE_FORMULA = "imdb_rating + log2(imdb_votes/5000)/log2(1000)*3 + oscar_award_bonus_v3"
+TIFF_AWARD_CATEGORY = "TIFF TOP 100"
+TIFF_AWARD_BONUS = 1.2
+TIFF_SOURCE_URL = "https://www.tiff08.ca/essential/about/essential100/"
+SCORE_FORMULA = "imdb_rating + log10(imdb_votes)-log10(5000) + oscar_tiff_award_bonus_v4"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -177,17 +180,65 @@ def add_oscar_records(path: Path, films: dict[str, dict[str, Any]]) -> int:
     return matched_records
 
 
+def read_tiff_records(path: Path) -> dict[str, dict[str, str]]:
+    with path.open("r", encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        required = {"rank", "tiff_title", "tiff_director", "imdb_id", "imdb_year"}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError(f"{path} must contain columns {sorted(required)}")
+        rows = list(reader)
+    if len(rows) != 100 or {int(row["rank"]) for row in rows} != set(range(1, 101)):
+        raise ValueError(f"{path} must contain all 100 TIFF ranks exactly once")
+    missing = [row["rank"] for row in rows if not row["imdb_id"]]
+    if missing:
+        raise ValueError(f"{path} has TIFF entries without IMDb IDs at ranks: {', '.join(missing)}")
+    records = {row["imdb_id"]: row for row in rows}
+    if len(records) != len(rows):
+        raise ValueError(f"{path} maps multiple TIFF entries to the same IMDb ID")
+    return records
+
+
+def tiff_award_entry(record: dict[str, str]) -> dict[str, Any]:
+    return {
+        "category": TIFF_AWARD_CATEGORY,
+        "result": "selected",
+        "rank": int(record["rank"]),
+        "title": record["tiff_title"],
+        "source_url": TIFF_SOURCE_URL,
+    }
+
+
+def add_tiff_records(path: Path, films: dict[str, dict[str, Any]]) -> int:
+    records = read_tiff_records(path)
+    matched = 0
+    for imdb_id, record in records.items():
+        film = films.get(imdb_id)
+        if film is None:
+            continue
+        if any(award.get("category") == TIFF_AWARD_CATEGORY for award in film["awards"]):
+            continue
+        film["category_award_bonus"] += TIFF_AWARD_BONUS
+        film["awards"].append(tiff_award_entry(record))
+        matched += 1
+    return matched
+
+
 def popularity_coefficient(votes: int) -> float:
-    return math.log2(votes / MINIMUM_VOTES) / math.log2(POPULARITY_RATIO_REFERENCE) * 3
+    return math.log10(votes) - math.log10(MINIMUM_VOTES)
 
 
 def calculate_award_bonuses(awards: list[dict[str, Any]]) -> tuple[float, float]:
     best_picture_bonus = 0.0
     category_award_bonus = 0.0
+    tiff_bonus_applied = False
     for award in awards:
         winner = award.get("result") == "winner"
         category = str(award.get("category") or "").strip().upper()
-        if category in BEST_PICTURE_CATEGORIES:
+        if category == TIFF_AWARD_CATEGORY:
+            if not tiff_bonus_applied:
+                category_award_bonus += TIFF_AWARD_BONUS
+                tiff_bonus_applied = True
+        elif category in BEST_PICTURE_CATEGORIES:
             bonus = BEST_PICTURE_WIN_BONUS if winner else BEST_PICTURE_NOMINATION_BONUS
             best_picture_bonus = max(best_picture_bonus, bonus)
         else:
@@ -200,6 +251,7 @@ def main() -> None:
     parser.add_argument("--ratings", type=Path, default=DEFAULT_RATINGS)
     parser.add_argument("--basics", type=Path, default=DEFAULT_BASICS)
     parser.add_argument("--oscars", type=Path, default=DEFAULT_OSCARS)
+    parser.add_argument("--tiff", type=Path, default=DEFAULT_TIFF)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--min-votes", type=int, default=MINIMUM_VOTES, help="Inclusive IMDb vote threshold")
     parser.add_argument("--snapshot", default="", help="IMDb dataset snapshot date (YYYY-MM-DD), if known")
@@ -207,7 +259,7 @@ def main() -> None:
     parser.add_argument("--principals", type=Path, default=DEFAULT_PRINCIPALS)
     parser.add_argument("--names", type=Path, default=DEFAULT_NAMES)
     args = parser.parse_args()
-    for path in (args.ratings, args.basics, args.oscars):
+    for path in (args.ratings, args.basics, args.oscars, args.tiff):
         if not path.is_file():
             raise FileNotFoundError(f"Input file not found: {path}")
     if args.min_votes < 1:
@@ -219,6 +271,7 @@ def main() -> None:
     films = read_films(args.basics, ratings)
     read_people((args.crew, args.principals, args.names), films)
     matched_awards = add_oscar_records(args.oscars, films)
+    matched_tiff = add_tiff_records(args.tiff, films)
 
     for film in films.values():
         popularity = popularity_coefficient(film["imdb_votes"])
@@ -252,6 +305,7 @@ def main() -> None:
     print(f"IMDb rows retained (>= {args.min_votes:,} votes): {len(ratings):,}")
     print(f"Movies and shorts in output: {len(films):,}")
     print(f"Matched Oscar film-category records: {matched_awards:,}")
+    print(f"Matched TIFF Essential 100 films: {matched_tiff:,}")
     if not all(path.is_file() for path in (args.crew, args.principals, args.names)):
         print("Director and cast are blank: provide title.crew, title.principals, and name.basics for those fields.")
     print(f"Wrote personal local table: {args.output}")
