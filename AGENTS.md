@@ -6,10 +6,10 @@
 
 ## Архитектура
 
-GitHub Pages отдаёт `index.html`, `styles.css`, `app.js`, словарь интерфейсных переводов `translations.js`, `favicon.svg` и `data.js`; сайт не обращается к API. Локальные Python-скрипты собирают IMDb/Oscar таблицу, берут до 20 фильмов на год, затем обогащают их TMDb-странами производства и сборами по IMDb ID. Полные исходные таблицы, TMDb токен и кэш остаются локальными и исключены из Git.
+GitHub Pages отдаёт `index.html`, `styles.css`, `app.js`, словарь интерфейсных переводов `translations.js`, `favicon.svg` и `data.js`; сайт не обращается к API. Локальные Python-скрипты собирают IMDb/Oscar таблицу, берут до 20 фильмов на год, обогащают их TMDb-странами и сборами, а также собирают русские названия с отчётом по исключениям. Полные исходные таблицы, TMDb токен и кэши остаются локальными и исключены из Git.
 
 Пользователь подтвердил личное некоммерческое назначение и выбрал публичный GitHub Pages. Сохранять на странице атрибуцию IMDb и TMDb, не рекламировать сайт и не рассылать ссылку без запроса пользователя. Oscar TSV — сторонний набор по официальному архиву, а не файл Академии; пропуски не заполнять догадками.
 
 ## Запуск
 
-Собрать таблицу: `python scripts/build_film_importance.py`. Сформировать топ: `python scripts/export_top_films.py`. Для TMDb записать API Read Access Token в `data/local/tmdb_access_token.txt` или задать `TMDB_ACCESS_TOKEN`; запустить `python scripts/enrich_tmdb_details.py`, затем повторить экспорт. Открыть `index.html` или использовать GitHub Pages.
+Собрать таблицу: `python scripts/build_film_importance.py`. Сформировать топ: `python scripts/export_top_films.py`. Для TMDb записать API Read Access Token в `data/local/tmdb_access_token.txt` или задать `TMDB_ACCESS_TOKEN`; запустить `python scripts/enrich_tmdb_details.py`, затем повторить экспорт. Русские варианты и список для ручной проверки получить командой `python scripts/enrich_tmdb_titles_ru.py`; оба результата находятся в игнорируемом `data/local/`. Открыть `index.html` или использовать GitHub Pages.
