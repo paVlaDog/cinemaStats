@@ -18,6 +18,19 @@ const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
 }[char]));
 const formatNumber = value => new Intl.NumberFormat('ru-RU').format(value);
 const formatUSD = value => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
+const regionNames = typeof Intl.DisplayNames === 'function'
+  ? new Intl.DisplayNames(['ru-RU'], { type: 'region' })
+  : null;
+function countryLabel(country) {
+  const code = String(country?.code || '').toUpperCase();
+  if (regionNames && code) {
+    try {
+      const localized = regionNames.of(code);
+      if (localized && localized !== code) return localized;
+    } catch { /* Fall back to the source name for unsupported region codes. */ }
+  }
+  return country?.name || code;
+}
 if (years.length) {
   const minYear = years[0];
   const maxYear = years.at(-1);
@@ -37,13 +50,18 @@ genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre
 function renderAwards(awards = []) {
   if (!awards.length) return '';
   return `<ul class="awards">${awards.map(award => {
-    const text = `${awardCategoryLabel(award.category)} · ${award.result === 'winner' ? 'победа' : 'номинация'}${award.ceremony ? `, церемония ${award.ceremony}` : ''}`;
-    const link = award.source_url ? `<a href="${escapeHTML(award.source_url)}" target="_blank" rel="noreferrer">${escapeHTML(text)}</a>` : escapeHTML(text);
-    return `<li>${link}</li>`;
+    const winner = award.result === 'winner';
+    const category = awardCategoryLabel(award.category);
+    const status = winner ? 'Победа' : 'Номинация';
+    const label = `${status}: ${category}`;
+    const content = award.source_url
+      ? `<a href="${escapeHTML(award.source_url)}" target="_blank" rel="noreferrer" aria-label="${escapeHTML(label)}">${escapeHTML(category)}</a>`
+      : `<span aria-label="${escapeHTML(label)}">${escapeHTML(category)}</span>`;
+    return `<li class="award-chip ${winner ? 'award-winner' : 'award-nomination'}" title="${escapeHTML(label)}">${content}</li>`;
   }).join('')}</ul>`;
 }
 
-function renderCard(film, index) {
+function renderCard(film) {
   const imdb = film.imdb_id ? `https://www.imdb.com/title/${encodeURIComponent(film.imdb_id)}/` : '';
   const genresHTML = (film.genres || []).map(genre => `<span>${escapeHTML(genreLabel(genre))}</span>`).join('');
   const displayTitle = film.title_ru || film.title || 'Без названия';
@@ -53,14 +71,14 @@ function renderCard(film, index) {
   const importance = Number.isFinite(Number(film.importance)) ? Number(film.importance).toFixed(2) : '—';
   const scoreParts = film.score_components ? `<p class="score-breakdown">IMDb ${Number(film.score_components.rating || 0).toFixed(1)} · популярность ${Number(film.score_components.popularity || 0).toFixed(2)} · награды ${Number(film.score_components.awards || 0).toFixed(2)}</p>` : '';
   return `<article class="film-card">
-    <div class="card-top"><span class="rank">${String(index + 1).padStart(2, '0')}</span>${imdb ? `<a class="imdb-link" href="${imdb}" target="_blank" rel="noreferrer">IMDb ↗</a>` : ''}</div>
+    <div class="card-top">${imdb ? `<a class="imdb-link" href="${imdb}" target="_blank" rel="noreferrer">IMDb ↗</a>` : ''}</div>
     <h3>${escapeHTML(displayTitle)}</h3>
     ${originalTitleHTML}
     <div class="film-tags">${genresHTML}</div>
     <dl class="credits">
       ${film.director ? `<div><dt>Режиссёр</dt><dd>${escapeHTML(film.director)}</dd></div>` : ''}
       ${film.cast?.length ? `<div><dt>В ролях</dt><dd>${film.cast.map(escapeHTML).join(', ')}</dd></div>` : ''}
-      ${film.production_countries?.length ? `<div><dt>Страны производства</dt><dd>${film.production_countries.map(country => escapeHTML(country.name)).join(', ')}</dd></div>` : ''}
+      ${film.production_countries?.length ? `<div><dt>Страны производства</dt><dd>${film.production_countries.map(country => escapeHTML(countryLabel(country))).join(', ')}</dd></div>` : ''}
       ${Number(film.revenue_usd) > 0 ? `<div><dt>Сборы · TMDb</dt><dd>${escapeHTML(formatUSD(Number(film.revenue_usd)))}</dd></div>` : ''}
     </dl>
     ${renderAwards(film.awards)}
