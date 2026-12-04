@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#101210">
   <meta name="description" content="Каталог значимых фильмов по годам с жанрами, наградами и подтверждёнными источниками данных.">
   <title>CinemaStats — важное кино по годам</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="data.js" defer></script>
   <script src="app.js" defer></script>
@@ -15,7 +16,7 @@
   <main id="top">
     <section class="intro"><p class="eyebrow">КИНО · КОНТЕКСТ · ДАННЫЕ</p><h1>Фильмы, которые<br><em>стоит помнить.</em></h1><p class="lede">Исследуем важное кино по годам. Показываем, из чего складывается рейтинг, и сохраняем ссылки на источники.</p><div class="intro-meta"><span class="live-dot"></span> КАТАЛОГ <span class="meta-sep">/</span> <span id="film-count">00</span> ФИЛЬМОВ <span class="meta-sep">/</span> IMDb <span id="snapshot-date">—</span></div></section>
     <section class="controls" aria-label="Фильтры каталога">
-      <div class="year-range"><span>ГОДЫ</span><label><span class="visually-hidden">С года</span><select id="year-from" disabled aria-label="С года"><option>С года</option></select></label><span>—</span><label><span class="visually-hidden">По год</span><select id="year-to" disabled aria-label="По год"><option>По год</option></select></label><button id="all-years" class="reset-button" type="button">Все годы</button></div>
+      <div class="year-range"><span class="filter-label">ГОДЫ</span><div class="year-slider"><div class="year-slider-values"><span>С <strong id="year-from-label">2000</strong></span><span>По <strong id="year-to-label">2026</strong></span></div><div class="range-control"><div class="range-track"><span id="range-selected" class="range-selected"></span></div><input id="year-from" type="range" min="1888" max="2026" value="2000" step="1" aria-label="Начальный год"><input id="year-to" type="range" min="1888" max="2026" value="2026" step="1" aria-label="Конечный год"></div></div><button id="all-years" class="reset-button" type="button">Все годы</button></div>
       <div class="genre-filter"><span>ЖАНРЫ</span><div id="genre-nav" class="genre-nav"></div></div>
     </section>
     <section id="film-list" class="film-list" aria-live="polite"></section>

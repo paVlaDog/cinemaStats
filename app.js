@@ -3,6 +3,9 @@ const list = document.querySelector('#film-list');
 const genreNav = document.querySelector('#genre-nav');
 const fromYear = document.querySelector('#year-from');
 const toYear = document.querySelector('#year-to');
+const fromYearLabel = document.querySelector('#year-from-label');
+const toYearLabel = document.querySelector('#year-to-label');
+const selectedRange = document.querySelector('#range-selected');
 const years = [...new Set(films.map(f => Number(f.year)).filter(Number.isInteger))].sort((a, b) => a - b);
 const genres = [...new Set(films.flatMap(f => Array.isArray(f.genres) ? f.genres : []))].sort((a, b) => a.localeCompare(b, 'ru'));
 let activeGenre = '';
@@ -12,13 +15,18 @@ const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
 }[char]));
 const formatNumber = value => new Intl.NumberFormat('ru-RU').format(value);
 const formatUSD = value => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
-const option = (year, label) => `<option value="${year}">${label}</option>`;
-
 if (years.length) {
-  fromYear.innerHTML = option('', 'С года') + years.map(year => option(year, year)).join('');
-  toYear.innerHTML = option('', 'По год') + [...years].reverse().map(year => option(year, year)).join('');
-  fromYear.disabled = false;
-  toYear.disabled = false;
+  const minYear = years[0];
+  const maxYear = years.at(-1);
+  const defaultFrom = Math.max(minYear, Math.min(2000, maxYear));
+  const defaultTo = Math.max(defaultFrom, Math.min(2026, maxYear));
+  for (const slider of [fromYear, toYear]) {
+    slider.min = String(minYear);
+    slider.max = String(maxYear);
+    slider.disabled = false;
+  }
+  fromYear.value = String(defaultFrom);
+  toYear.value = String(defaultTo);
 }
 genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre="">Все</button>` +
   genres.map(genre => `<button class="genre-chip" type="button" data-genre="${escapeHTML(genre)}">${escapeHTML(genre)}</button>`).join('');
@@ -55,8 +63,8 @@ function renderCard(film, index) {
 }
 
 function render() {
-  const lower = fromYear.value ? Number(fromYear.value) : -Infinity;
-  const upper = toYear.value ? Number(toYear.value) : Infinity;
+  const lower = Number(fromYear.value);
+  const upper = Number(toYear.value);
   const filtered = films.filter(film => {
     const year = Number(film.year);
     return year >= lower && year <= upper && (!activeGenre || (film.genres || []).includes(activeGenre));
@@ -74,10 +82,47 @@ function render() {
   document.querySelector('#film-count').textContent = String(filtered.length).padStart(2, '0');
 }
 
-for (const select of [fromYear, toYear]) select.addEventListener('change', render);
+function updateYearRange() {
+  let lower = Number(fromYear.value);
+  let upper = Number(toYear.value);
+  if (lower > upper) {
+    if (document.activeElement === fromYear) {
+      upper = lower;
+      toYear.value = String(upper);
+    } else {
+      lower = upper;
+      fromYear.value = String(lower);
+    }
+  }
+  fromYearLabel.textContent = String(lower);
+  toYearLabel.textContent = String(upper);
+  const min = Number(fromYear.min);
+  const span = Number(fromYear.max) - min || 1;
+  const start = ((lower - min) / span) * 100;
+  const end = ((upper - min) / span) * 100;
+  selectedRange.style.left = `${start}%`;
+  selectedRange.style.width = `${end - start}%`;
+}
+
+let renderFrame = 0;
+function scheduleRender() {
+  if (renderFrame) return;
+  renderFrame = requestAnimationFrame(() => {
+    renderFrame = 0;
+    render();
+  });
+}
+
+for (const slider of [fromYear, toYear]) {
+  slider.addEventListener('input', () => {
+    updateYearRange();
+    scheduleRender();
+  });
+}
 document.querySelector('#all-years').addEventListener('click', () => {
-  fromYear.value = '';
-  toYear.value = '';
+  fromYear.value = fromYear.min;
+  toYear.value = toYear.max;
+  updateYearRange();
   render();
 });
 genreNav.addEventListener('click', event => {
@@ -88,5 +133,6 @@ genreNav.addEventListener('click', event => {
   render();
 });
 render();
+updateYearRange();
 const snapshot = films.find(film => film.imdb_snapshot)?.imdb_snapshot;
 document.querySelector('#snapshot-date').textContent = snapshot || 'дата не указана';
