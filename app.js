@@ -14,8 +14,11 @@ const awardCategoryLabel = category => {
   let label = translations.oscarCategories?.[category] || category || 'Премия «Оскар»';
   if (label !== 'Лучший фильм') label = label.replace(/^Лучш(?:ий|ая|ее|ие)\s+/, '');
   const compactLabels = [
+    [/^мужская роль$/i, 'Актёр'],
     [/^мужская роль второго плана$/i, 'Актёр второго плана'],
+    [/^женская роль$/i, 'Актриса'],
     [/^женская роль второго плана$/i, 'Актриса второго плана'],
+    [/^анимационный полнометражный фильм$/i, 'Мультфильм'],
     [/^операторская работа/i, 'Оператор'],
     [/^режиссура/i, 'Режиссёр'],
     [/^звук$/i, 'Звуковой монтаж'],
@@ -29,6 +32,29 @@ const awardCategoryLabel = category => {
   }
   return label.charAt(0).toLocaleUpperCase('ru-RU') + label.slice(1);
 };
+const bestPictureCategories = new Set([
+  'BEST PICTURE', 'BEST MOTION PICTURE', 'OUTSTANDING MOTION PICTURE',
+  'OUTSTANDING PICTURE', 'OUTSTANDING PRODUCTION',
+]);
+const actingCategoryOrder = new Map([
+  ['ACTOR', 4], ['ACTOR IN A LEADING ROLE', 4], ['ACTOR IN A SUPPORTING ROLE', 5],
+  ['ACTRESS', 6], ['ACTRESS IN A LEADING ROLE', 6], ['ACTRESS IN A SUPPORTING ROLE', 7],
+]);
+function awardCategoryOrder(award) {
+  const category = String(award.category || '').trim().toUpperCase();
+  if (bestPictureCategories.has(category)) return 0;
+  if (category === 'ANIMATED FEATURE FILM') return 1;
+  if (category === 'FOREIGN LANGUAGE FILM' || category === 'INTERNATIONAL FEATURE FILM') return 2;
+  if (category.startsWith('DIRECTING')) return 3;
+  return actingCategoryOrder.get(category) ?? 10;
+}
+function compareAwards(a, b) {
+  return awardCategoryOrder(a) - awardCategoryOrder(b)
+    || awardCategoryLabel(a.category).localeCompare(awardCategoryLabel(b.category), 'ru')
+    || String(a.category || '').localeCompare(String(b.category || ''), 'en')
+    || Number(a.ceremony || 0) - Number(b.ceremony || 0)
+    || Number(b.result === 'winner') - Number(a.result === 'winner');
+}
 let activeGenre = '';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -67,7 +93,7 @@ genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre
 
 function renderAwards(awards = []) {
   if (!awards.length) return '';
-  return `<ul class="awards">${awards.map(award => {
+  return `<ul class="awards">${[...awards].sort(compareAwards).map(award => {
     const winner = award.result === 'winner';
     const category = awardCategoryLabel(award.category);
     const status = winner ? 'Победа' : 'Номинация';
