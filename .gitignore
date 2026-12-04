@@ -1,0 +1,7 @@
+# IMDb source datasets: personal, local analysis only; never publish these files.
+data/imdb/*.tsv.gz
+data/imdb/*.tsv
+
+# Local source snapshot and joined analysis table.
+data/awards/oscars.tsv
+data/local/

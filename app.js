@@ -1,21 +1,89 @@
-const films = window.FILMS || [];
+const films = Array.isArray(window.FILMS) ? window.FILMS : [];
 const list = document.querySelector('#film-list');
-const yearNav = document.querySelector('#year-nav');
 const genreNav = document.querySelector('#genre-nav');
-const sort = document.querySelector('#sort-select');
-const years = [...new Set(films.map(f => f.year))].sort((a,b) => b-a);
-const genres = [...new Set(films.flatMap(f => f.genres || []))].sort((a,b) => a.localeCompare(b,'ru'));
+const fromYear = document.querySelector('#year-from');
+const toYear = document.querySelector('#year-to');
+const years = [...new Set(films.map(f => Number(f.year)).filter(Number.isInteger))].sort((a, b) => a - b);
+const genres = [...new Set(films.flatMap(f => Array.isArray(f.genres) ? f.genres : []))].sort((a, b) => a.localeCompare(b, 'ru'));
 let activeGenre = '';
-document.querySelector('#film-count').textContent = String(films.length).padStart(2,'0');
-yearNav.innerHTML = `<a class="year-chip active" href="#all">Все годы</a>` + years.map(y => `<a class="year-chip" href="#year-${y}">${y}</a>`).join('');
-genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre="">Все</button>` + genres.map(g => `<button class="genre-chip" type="button" data-genre="${g}">${g}</button>`).join('');
-function render() {
-  const filtered = films.filter(f => !activeGenre || (f.genres || []).includes(activeGenre));
-  const grouped = {};
-  for (const f of [...filtered].sort((a,b) => sort.value === 'year' ? b.year-a.year : b[sort.value]-a[sort.value])) (grouped[f.year] ||= []).push(f);
-  list.innerHTML = Object.keys(grouped).sort((a,b) => b-a).map(year => `<section class="year-group" id="year-${year}"><div class="year-heading"><h2>${year}</h2><span>${String(grouped[year].length).padStart(2,'0')} ФИЛЬМОВ</span></div><div class="cards">${grouped[year].map((f,i) => `<article class="film-card"><div class="rank">${String(i+1).padStart(2,'0')}</div><div class="film-main"><p class="original">${f.original}</p><h3>${f.title}</h3><div class="film-tags">${(f.genres || []).map(g => `<span>${g}</span>`).join('')}</div><p class="awards">✳ &nbsp;${f.awards}</p><div class="metrics"><div><span>ЗРИТЕЛИ</span><strong>${f.audience.toFixed(1)}<small> / 10</small></strong></div><div><span>КРИТИКИ</span><strong>${f.critics.toFixed(1)}<small> / 10</small></strong></div><div class="popularity"><span>ИЗВЕСТНОСТЬ</span><div class="bar"><i style="width:${f.popularity}%"></i></div></div></div></div><div class="score"><span>ВАЖНОСТЬ</span><strong>${f.score}</strong><small>из 100</small></div></article>`).join('')}</div></section>`).join('') || '<p class="empty">По этому жанру пока нет фильмов.</p>';
+
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[char]));
+const formatNumber = value => new Intl.NumberFormat('ru-RU').format(value);
+const option = (year, label) => `<option value="${year}">${label}</option>`;
+
+if (years.length) {
+  fromYear.innerHTML = option('', 'С года') + years.map(year => option(year, year)).join('');
+  toYear.innerHTML = option('', 'По год') + [...years].reverse().map(year => option(year, year)).join('');
+  fromYear.disabled = false;
+  toYear.disabled = false;
 }
-sort.addEventListener('change', render);
-genreNav.addEventListener('click', e => { const button=e.target.closest('button[data-genre]'); if(!button)return; activeGenre=button.dataset.genre; genreNav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b===button)); render(); });
-yearNav.addEventListener('click', e => { if (!e.target.matches('a')) return; yearNav.querySelectorAll('a').forEach(a => a.classList.toggle('active',a===e.target)); });
+genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre="">Все</button>` +
+  genres.map(genre => `<button class="genre-chip" type="button" data-genre="${escapeHTML(genre)}">${escapeHTML(genre)}</button>`).join('');
+
+function renderAwards(awards = []) {
+  if (!awards.length) return '';
+  return `<ul class="awards">${awards.map(award => {
+    const text = `${award.category || 'Премия «Оскар»'} · ${award.result === 'winner' ? 'победа' : 'номинация'}${award.ceremony ? `, церемония ${award.ceremony}` : ''}`;
+    const link = award.source_url ? `<a href="${escapeHTML(award.source_url)}" target="_blank" rel="noreferrer">${escapeHTML(text)}</a>` : escapeHTML(text);
+    return `<li>${link}</li>`;
+  }).join('')}</ul>`;
+}
+
+function renderCard(film, index) {
+  const imdb = film.imdb_id ? `https://www.imdb.com/title/${encodeURIComponent(film.imdb_id)}/` : '';
+  const genresHTML = (film.genres || []).map(genre => `<span>${escapeHTML(genre)}</span>`).join('');
+  const importance = Number.isFinite(Number(film.importance)) ? Number(film.importance).toFixed(2) : '—';
+  const scoreParts = film.score_components ? `<p class="score-breakdown">IMDb ${Number(film.score_components.rating || 0).toFixed(1)} · популярность ${Number(film.score_components.popularity || 0).toFixed(2)} · награды ${Number(film.score_components.awards || 0).toFixed(2)}</p>` : '';
+  return `<article class="film-card">
+    <div class="card-top"><span class="rank">${String(index + 1).padStart(2, '0')}</span>${imdb ? `<a class="imdb-link" href="${imdb}" target="_blank" rel="noreferrer">IMDb ↗</a>` : ''}</div>
+    <p class="original">${escapeHTML(film.original_title || '')}</p>
+    <h3>${escapeHTML(film.title || 'Без названия')}</h3>
+    <div class="film-tags">${genresHTML}</div>
+    <dl class="credits">
+      ${film.director ? `<div><dt>Режиссёр</dt><dd>${escapeHTML(film.director)}</dd></div>` : ''}
+      ${film.cast?.length ? `<div><dt>В ролях</dt><dd>${film.cast.map(escapeHTML).join(', ')}</dd></div>` : ''}
+    </dl>
+    ${renderAwards(film.awards)}
+    ${film.imdb_rating != null || film.imdb_votes != null ? `<div class="rating"><strong>${film.imdb_rating == null ? '—' : Number(film.imdb_rating).toFixed(1)}</strong><span>IMDb</span><small>${film.imdb_votes == null ? 'число голосов неизвестно' : `${formatNumber(film.imdb_votes)} оценок`}</small></div>` : ''}
+    <div class="importance"><span>ВАЖНОСТЬ</span><strong>${importance}</strong>${scoreParts}</div>
+  </article>`;
+}
+
+function render() {
+  const lower = fromYear.value ? Number(fromYear.value) : -Infinity;
+  const upper = toYear.value ? Number(toYear.value) : Infinity;
+  const filtered = films.filter(film => {
+    const year = Number(film.year);
+    return year >= lower && year <= upper && (!activeGenre || (film.genres || []).includes(activeGenre));
+  });
+  const grouped = new Map();
+  for (const film of filtered) (grouped.get(film.year) || grouped.set(film.year, []).get(film.year)).push(film);
+  const yearsToShow = [...grouped.keys()].sort((a, b) => Number(a) - Number(b));
+  list.innerHTML = yearsToShow.map(year => {
+    const yearFilms = grouped.get(year).sort((a, b) => Number(b.importance || 0) - Number(a.importance || 0));
+    return `<section class="year-band" aria-labelledby="year-${escapeHTML(year)}">
+      <header class="year-heading"><h2 id="year-${escapeHTML(year)}">${escapeHTML(year)}</h2><span>${yearFilms.length} ${yearFilms.length === 1 ? 'ФИЛЬМ' : 'ФИЛЬМОВ'}</span></header>
+      <div class="film-rail" tabindex="0" aria-label="Фильмы ${escapeHTML(year)}, прокручивайте по горизонтали">${yearFilms.map(renderCard).join('')}</div>
+    </section>`;
+  }).join('') || `<p class="empty">${films.length ? 'Для выбранного диапазона и жанра фильмов нет.' : 'Публичный каталог пока не загружен. Сначала выберем источник данных, условия которого разрешают публикацию на сайте.'}</p>`;
+  document.querySelector('#film-count').textContent = String(filtered.length).padStart(2, '0');
+}
+
+for (const select of [fromYear, toYear]) select.addEventListener('change', render);
+document.querySelector('#all-years').addEventListener('click', () => {
+  fromYear.value = '';
+  toYear.value = '';
+  render();
+});
+genreNav.addEventListener('click', event => {
+  const button = event.target.closest('button[data-genre]');
+  if (!button) return;
+  activeGenre = button.dataset.genre;
+  genreNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
+  render();
+});
 render();
+const snapshot = films.find(film => film.imdb_snapshot)?.imdb_snapshot;
+document.querySelector('#snapshot-date').textContent = snapshot || 'дата не указана';

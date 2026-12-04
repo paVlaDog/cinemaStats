@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101210">
-  <meta name="description" content="Подборка значимых фильмов по годам с оценками зрителей, критиков и вкладом наград.">
+  <meta name="description" content="Каталог значимых фильмов по годам с жанрами, наградами и подтверждёнными источниками данных.">
   <title>CinemaStats — важное кино по годам</title>
   <link rel="stylesheet" href="styles.css">
   <script src="data.js" defer></script>
@@ -13,11 +13,14 @@
 <body>
   <header class="topbar"><a class="brand" href="#top"><span class="brand-mark">C</span> Cinema<span>Stats</span></a><a class="about-link" href="#method">Как устроен рейтинг <span aria-hidden="true">↗</span></a></header>
   <main id="top">
-    <section class="intro"><p class="eyebrow">КИНО • КОНТЕКСТ • ЦИФРЫ</p><h1>Фильмы, которые<br><em>стоит помнить.</em></h1><p class="lede">Исследуем кино по годам: учитываем популярность, зрительские и критические оценки, награды.</p><div class="intro-meta"><span class="live-dot"></span> ТЕСТОВАЯ ПОДБОРКА <span class="meta-sep">/</span> <span id="film-count">—</span> ФИЛЬМОВ</div></section>
-    <section class="controls" aria-label="Управление списком"><div class="year-nav" id="year-nav" aria-label="Перейти к году"></div><label class="sort-wrap">СОРТИРОВАТЬ <select id="sort-select"><option value="score">По важности</option><option value="audience">По зрительской оценке</option><option value="critics">По оценке критиков</option><option value="year">По году</option></select></label><div class="genre-filter"><span>ЖАНРЫ</span><div id="genre-nav" class="genre-nav"></div></div></section>
+    <section class="intro"><p class="eyebrow">КИНО · КОНТЕКСТ · ДАННЫЕ</p><h1>Фильмы, которые<br><em>стоит помнить.</em></h1><p class="lede">Исследуем важное кино по годам. Показываем, из чего складывается рейтинг, и сохраняем ссылки на источники.</p><div class="intro-meta"><span class="live-dot"></span> КАТАЛОГ <span class="meta-sep">/</span> <span id="film-count">00</span> ФИЛЬМОВ <span class="meta-sep">/</span> IMDb <span id="snapshot-date">—</span></div></section>
+    <section class="controls" aria-label="Фильтры каталога">
+      <div class="year-range"><span>ГОДЫ</span><label><span class="visually-hidden">С года</span><select id="year-from" disabled aria-label="С года"><option>С года</option></select></label><span>—</span><label><span class="visually-hidden">По год</span><select id="year-to" disabled aria-label="По год"><option>По год</option></select></label><button id="all-years" class="reset-button" type="button">Все годы</button></div>
+      <div class="genre-filter"><span>ЖАНРЫ</span><div id="genre-nav" class="genre-nav"></div></div>
+    </section>
     <section id="film-list" class="film-list" aria-live="polite"></section>
-    <section class="method" id="method"><div><p class="eyebrow">МЕТОДИКА</p><h2>Одна цифра.<br><em>Несколько причин.</em></h2></div><div class="method-copy"><p>Итоговый балл складывается из известности, оценок зрителей и критиков, а также значимых наград. Каждая составляющая будет показана отдельно — можно понять, за счёт чего фильм попал в список.</p><p class="note">Сейчас это демонстрационный интерфейс: оценки и баллы условные. Источники и веса будут согласованы до публикации финальных данных.</p></div></section>
+    <section class="method" id="method"><div><p class="eyebrow">МЕТОДИКА</p><h2>Одна цифра.<br><em>Несколько причин.</em></h2></div><div class="method-copy"><p>На сайте показаны до 20 фильмов на год из локального расчёта. Важность складывается из рейтинга IMDb, коэффициента числа голосов и премий Академии. Коэффициент популярности: log₂(числа голосов) / log₂(5 000 000) × 5.</p><p class="note">IMDb: победа в Best Picture — +1, номинация — +0,25; победа в другой категории — +0,2, номинация — +0,05. Премиальные записи загружены из Oscar TSV; этот набор подготовлен сообществом по официальному архиву Академии. IMDb-рейтинг и число голосов относятся к дате снимка.</p><p class="attribution">Information courtesy of IMDb<br>(<a href="https://www.imdb.com" target="_blank" rel="noreferrer">https://www.imdb.com</a>).<br>Used with permission.</p></div></section>
   </main>
-  <footer><a class="brand" href="#top"><span class="brand-mark">C</span> Cinema<span>Stats</span></a><span>Тестовая версия · 2026</span></footer>
+  <footer><a class="brand" href="#top"><span class="brand-mark">C</span> Cinema<span>Stats</span></a><span>Источники проверяются перед публикацией</span></footer>
 </body>
 </html>
