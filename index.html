@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101210">
+  <meta name="description" content="Подборка значимых фильмов по годам с оценками зрителей, критиков и вкладом наград.">
+  <title>CinemaStats — важное кино по годам</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#top"><span class="brand-mark">C</span> Cinema<span>Stats</span></a><a class="about-link" href="#method">Как устроен рейтинг <span aria-hidden="true">↗</span></a></header>
+  <main id="top">
+    <section class="intro"><p class="eyebrow">КИНО • КОНТЕКСТ • ЦИФРЫ</p><h1>Фильмы, которые<br><em>стоит помнить.</em></h1><p class="lede">Исследуем кино по годам: учитываем популярность, зрительские и критические оценки, награды.</p><div class="intro-meta"><span class="live-dot"></span> ТЕСТОВАЯ ПОДБОРКА <span class="meta-sep">/</span> <span id="film-count">—</span> ФИЛЬМОВ</div></section>
+    <section class="controls" aria-label="Управление списком"><div class="year-nav" id="year-nav" aria-label="Перейти к году"></div><label class="sort-wrap">СОРТИРОВАТЬ <select id="sort-select"><option value="score">По важности</option><option value="audience">По зрительской оценке</option><option value="critics">По оценке критиков</option><option value="year">По году</option></select></label><div class="genre-filter"><span>ЖАНРЫ</span><div id="genre-nav" class="genre-nav"></div></div></section>
+    <section id="film-list" class="film-list" aria-live="polite"></section>
+    <section class="method" id="method"><div><p class="eyebrow">МЕТОДИКА</p><h2>Одна цифра.<br><em>Несколько причин.</em></h2></div><div class="method-copy"><p>Итоговый балл складывается из известности, оценок зрителей и критиков, а также значимых наград. Каждая составляющая будет показана отдельно — можно понять, за счёт чего фильм попал в список.</p><p class="note">Сейчас это демонстрационный интерфейс: оценки и баллы условные. Источники и веса будут согласованы до публикации финальных данных.</p></div></section>
+  </main>
+  <footer><a class="brand" href="#top"><span class="brand-mark">C</span> Cinema<span>Stats</span></a><span>Тестовая версия · 2026</span></footer>
+</body>
+</html>
