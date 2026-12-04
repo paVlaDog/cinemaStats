@@ -14,4 +14,4 @@ Oscar TSV — сторонний набор по официальному арх
 
 ## Запуск
 
-Открыть `index.html` в браузере или GitHub Pages. Собрать локальную таблицу командой `python scripts/build_film_importance.py`; передать `--snapshot YYYY-MM-DD`, если дата рейтинговой выгрузки известна. Подготовить сайт командой `python scripts/export_top_films.py`. Файлы `title.crew`, `title.principals` и `name.basics` необязательны, но нужны скрипту для заполнения режиссёров и актёров.
+Открыть `index.html` в браузере или GitHub Pages. Собрать локальную таблицу командой `python scripts/build_film_importance.py`; передать `--snapshot YYYY-MM-DD`, если дата рейтинговой выгрузки известна. Подготовить сайт командой `python scripts/export_top_films.py`. Файлы IMDb crew/principals/names хранятся локально и заполняют режиссёров и актёров. Страна производства и кассовые сборы отсутствуют в текущих IMDb TSV; для них потребуется отдельный источник.
