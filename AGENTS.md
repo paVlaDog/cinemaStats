@@ -10,6 +10,8 @@ GitHub Pages отдаёт `index.html`, `styles.css`, `app.js`, словарь �
 
 Пользователь подтвердил личное некоммерческое назначение и выбрал публичный GitHub Pages. Сохранять на странице атрибуцию IMDb и TMDb, не рекламировать сайт и не рассылать ссылку без запроса пользователя. Oscar TSV — сторонний набор по официальному архиву, а не файл Академии; пропуски не заполнять догадками.
 
-## Запуск
+## Формула и запуск
+
+Важность = IMDb rating + `(log2(numVotes) - log2(5000)) / log2(5000000) * 3` + премиальный бонус. Best Picture: победа +1, номинация +0,2; прочие категории: победа +0,1, номинация +0,02. `scripts/build_film_importance.py` сохраняет эту формулу для будущих пересборок полной локальной таблицы. Пересчитать оценки локальной таблицы без повторного чтения крупных IMDb-выгрузок: `python scripts/recalculate_local_scores.py`. Обновить оценки в `data.js`, сохранив текущий список IMDb ID: `python scripts/export_top_films.py --preserve-existing-catalog`. Обычный экспорт без этого флага заново выбирает до 20 фильмов в год.
 
 Собрать таблицу: `python scripts/build_film_importance.py`. Сформировать топ: `python scripts/export_top_films.py`. Для TMDb записать API Read Access Token в `data/local/tmdb_access_token.txt` или задать `TMDB_ACCESS_TOKEN`; запустить `python scripts/enrich_tmdb_details.py`, затем повторить экспорт. Русские варианты и список исключений получить командой `python scripts/enrich_tmdb_titles_ru.py`; оба результата находятся в игнорируемом `data/local/`. Проверенные ручные названия хранить в `data/title_overrides_ru.json`. Открыть `index.html` или использовать GitHub Pages.

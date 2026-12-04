@@ -80,7 +80,6 @@ function renderAwards(awards = []) {
 }
 
 function renderCard(film) {
-  const genresHTML = (film.genres || []).map(genre => `<span>${escapeHTML(genreLabel(genre))}</span>`).join('');
   const displayTitle = film.title_ru || film.title || 'Без названия';
   const originalTitleHTML = film.original_title && film.original_title !== displayTitle
     ? `<p class="original">${escapeHTML(film.original_title)}</p>`
@@ -90,8 +89,8 @@ function renderCard(film) {
   return `<article class="film-card">
     <h3>${escapeHTML(displayTitle)}</h3>
     ${originalTitleHTML}
-    <div class="film-tags">${genresHTML}</div>
     <dl class="credits">
+      ${film.genres?.length ? `<div><dt>Жанры</dt><dd>${film.genres.map(genre => escapeHTML(genreLabel(genre))).join(', ')}</dd></div>` : ''}
       ${film.director ? `<div><dt>Режиссёр</dt><dd>${escapeHTML(film.director)}</dd></div>` : ''}
       ${film.cast?.length ? `<div><dt>В ролях</dt><dd>${film.cast.map(escapeHTML).join(', ')}</dd></div>` : ''}
       ${film.production_countries?.length ? `<div><dt>Страны производства</dt><dd>${film.production_countries.map(country => escapeHTML(countryLabel(country))).join(', ')}</dd></div>` : ''}

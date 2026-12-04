@@ -28,8 +28,16 @@ DEFAULT_PRINCIPALS = ROOT / "data/imdb/title.principals.tsv.gz"
 DEFAULT_NAMES = ROOT / "data/imdb/name.basics.tsv.gz"
 MINIMUM_VOTES = 5_000
 POPULARITY_REFERENCE_VOTES = 5_000_000
-BEST_PICTURE_CATEGORIES = {"BEST PICTURE"}
+BEST_PICTURE_CATEGORIES = {
+    "BEST PICTURE", "BEST MOTION PICTURE", "OUTSTANDING MOTION PICTURE",
+    "OUTSTANDING PICTURE", "OUTSTANDING PRODUCTION",
+}
 ELIGIBLE_TITLE_TYPES = {"movie", "short"}
+BEST_PICTURE_WIN_BONUS = 1.0
+BEST_PICTURE_NOMINATION_BONUS = 0.2
+CATEGORY_WIN_BONUS = 0.1
+CATEGORY_NOMINATION_BONUS = 0.02
+SCORE_FORMULA = "imdb_rating + (log2(imdb_votes)-log2(5000))/log2(5000000)*3 + oscar_award_bonus_v2"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -154,9 +162,10 @@ def add_oscar_records(path: Path, films: dict[str, dict[str, Any]]) -> int:
                 result = "winner" if winner else "nominee"
                 if best_picture:
                     # A Best Picture win replaces its nomination bonus.
-                    film["best_picture_bonus"] = max(film["best_picture_bonus"], 1.0 if winner else 0.25)
+                    bonus = BEST_PICTURE_WIN_BONUS if winner else BEST_PICTURE_NOMINATION_BONUS
+                    film["best_picture_bonus"] = max(film["best_picture_bonus"], bonus)
                 else:
-                    film["category_award_bonus"] += 0.2 if winner else 0.05
+                    film["category_award_bonus"] += CATEGORY_WIN_BONUS if winner else CATEGORY_NOMINATION_BONUS
                 film["award_wins" if winner else "award_nominations"] += 1
                 film["awards"].append({
                     "ceremony": row["Ceremony"], "honored_year": row["Year"],
@@ -169,7 +178,21 @@ def add_oscar_records(path: Path, films: dict[str, dict[str, Any]]) -> int:
 
 
 def popularity_coefficient(votes: int) -> float:
-    return math.log2(votes) / math.log2(POPULARITY_REFERENCE_VOTES) * 5
+    return (math.log2(votes) - math.log2(MINIMUM_VOTES)) / math.log2(POPULARITY_REFERENCE_VOTES) * 3
+
+
+def calculate_award_bonuses(awards: list[dict[str, Any]]) -> tuple[float, float]:
+    best_picture_bonus = 0.0
+    category_award_bonus = 0.0
+    for award in awards:
+        winner = award.get("result") == "winner"
+        category = str(award.get("category") or "").strip().upper()
+        if category in BEST_PICTURE_CATEGORIES:
+            bonus = BEST_PICTURE_WIN_BONUS if winner else BEST_PICTURE_NOMINATION_BONUS
+            best_picture_bonus = max(best_picture_bonus, bonus)
+        else:
+            category_award_bonus += CATEGORY_WIN_BONUS if winner else CATEGORY_NOMINATION_BONUS
+    return best_picture_bonus, category_award_bonus
 
 
 def main() -> None:
@@ -206,7 +229,7 @@ def main() -> None:
             "importance": film["imdb_rating"] + popularity + award_bonus,
             "awards_json": json.dumps(film.pop("awards"), ensure_ascii=False, separators=(",", ":")),
             "cast": "|".join(film["cast"]),
-            "formula": "imdb_rating + log2(imdb_votes)/log2(5000000)*5 + oscar_award_bonus_v1",
+            "formula": SCORE_FORMULA,
             "imdb_snapshot": args.snapshot,
             "source_scope": "personal_local_analysis_only",
         })
