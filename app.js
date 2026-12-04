@@ -11,6 +11,7 @@ const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
 const formatNumber = value => new Intl.NumberFormat('ru-RU').format(value);
+const formatUSD = value => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
 const option = (year, label) => `<option value="${year}">${label}</option>`;
 
 if (years.length) {
@@ -44,6 +45,8 @@ function renderCard(film, index) {
     <dl class="credits">
       ${film.director ? `<div><dt>Режиссёр</dt><dd>${escapeHTML(film.director)}</dd></div>` : ''}
       ${film.cast?.length ? `<div><dt>В ролях</dt><dd>${film.cast.map(escapeHTML).join(', ')}</dd></div>` : ''}
+      ${film.production_countries?.length ? `<div><dt>Страны производства</dt><dd>${film.production_countries.map(country => escapeHTML(country.name)).join(', ')}</dd></div>` : ''}
+      ${Number(film.revenue_usd) > 0 ? `<div><dt>Сборы · TMDb</dt><dd>${escapeHTML(formatUSD(Number(film.revenue_usd)))}</dd></div>` : ''}
     </dl>
     ${renderAwards(film.awards)}
     ${film.imdb_rating != null || film.imdb_votes != null ? `<div class="rating"><strong>${film.imdb_rating == null ? '—' : Number(film.imdb_rating).toFixed(1)}</strong><span>IMDb</span><small>${film.imdb_votes == null ? 'число голосов неизвестно' : `${formatNumber(film.imdb_votes)} оценок`}</small></div>` : ''}

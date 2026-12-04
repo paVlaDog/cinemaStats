@@ -19,6 +19,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data/local/film_importance.csv"
 DEFAULT_OUTPUT = ROOT / "data.js"
+DEFAULT_TMDB_CACHE = ROOT / "data/local/tmdb_metadata.json"
 MAX_PER_YEAR = 20
 
 
@@ -31,7 +32,10 @@ def parse_awards(value: str) -> list[dict[str, Any]]:
     return awards
 
 
-def export(input_path: Path, output_path: Path, limit: int) -> int:
+def export(input_path: Path, output_path: Path, limit: int, tmdb_cache_path: Path | None = DEFAULT_TMDB_CACHE) -> int:
+    tmdb_cache: dict[str, dict[str, Any]] = {}
+    if tmdb_cache_path and tmdb_cache_path.is_file():
+        tmdb_cache = json.loads(tmdb_cache_path.read_text(encoding="utf-8"))
     by_year: dict[int, list[dict[str, Any]]] = defaultdict(list)
     with input_path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
@@ -49,7 +53,7 @@ def export(input_path: Path, output_path: Path, limit: int) -> int:
                 importance = float(row["importance"])
             except (TypeError, ValueError):
                 continue
-            by_year[year].append({
+            film = {
                 "title": row["title"],
                 "original_title": row["original_title"],
                 "year": year,
@@ -67,7 +71,12 @@ def export(input_path: Path, output_path: Path, limit: int) -> int:
                     "awards": float(row["award_bonus"]),
                 },
                 "awards": parse_awards(row["awards_json"]),
-            })
+            }
+            tmdb = tmdb_cache.get(row["imdb_id"], {})
+            film["production_countries"] = tmdb.get("production_countries", [])
+            film["revenue_usd"] = tmdb.get("revenue_usd")
+            film["tmdb_id"] = tmdb.get("tmdb_id")
+            by_year[year].append(film)
 
     films: list[dict[str, Any]] = []
     for year in sorted(by_year):
@@ -84,13 +93,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="Local joined CSV")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Public JavaScript catalog")
+    parser.add_argument("--tmdb-cache", type=Path, default=DEFAULT_TMDB_CACHE, help="Optional local TMDb metadata cache")
     parser.add_argument("--per-year", type=int, default=MAX_PER_YEAR, help="Maximum exported films per year")
     args = parser.parse_args()
     if args.per_year < 1:
         raise ValueError("--per-year must be at least 1")
     if not args.input.is_file():
         raise FileNotFoundError(f"Input file not found: {args.input}")
-    count = export(args.input, args.output, args.per_year)
+    count = export(args.input, args.output, args.per_year, args.tmdb_cache)
     print(f"Exported {count:,} films (up to {args.per_year} per year) to {args.output}")
 
 
