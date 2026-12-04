@@ -27,7 +27,7 @@ DEFAULT_CREW = ROOT / "data/imdb/title.crew.tsv.gz"
 DEFAULT_PRINCIPALS = ROOT / "data/imdb/title.principals.tsv.gz"
 DEFAULT_NAMES = ROOT / "data/imdb/name.basics.tsv.gz"
 MINIMUM_VOTES = 5_000
-POPULARITY_REFERENCE_VOTES = 5_000_000
+POPULARITY_RATIO_REFERENCE = 1_000
 BEST_PICTURE_CATEGORIES = {
     "BEST PICTURE", "BEST MOTION PICTURE", "OUTSTANDING MOTION PICTURE",
     "OUTSTANDING PICTURE", "OUTSTANDING PRODUCTION",
@@ -37,7 +37,7 @@ BEST_PICTURE_WIN_BONUS = 1.0
 BEST_PICTURE_NOMINATION_BONUS = 0.2
 CATEGORY_WIN_BONUS = 0.1
 CATEGORY_NOMINATION_BONUS = 0.02
-SCORE_FORMULA = "imdb_rating + (log2(imdb_votes)-log2(5000))/log2(5000000)*3 + oscar_award_bonus_v2"
+SCORE_FORMULA = "imdb_rating + log2(imdb_votes/5000)/log2(1000)*3 + oscar_award_bonus_v3"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -178,7 +178,7 @@ def add_oscar_records(path: Path, films: dict[str, dict[str, Any]]) -> int:
 
 
 def popularity_coefficient(votes: int) -> float:
-    return (math.log2(votes) - math.log2(MINIMUM_VOTES)) / math.log2(POPULARITY_REFERENCE_VOTES) * 3
+    return math.log2(votes / MINIMUM_VOTES) / math.log2(POPULARITY_RATIO_REFERENCE) * 3
 
 
 def calculate_award_bonuses(awards: list[dict[str, Any]]) -> tuple[float, float]:
