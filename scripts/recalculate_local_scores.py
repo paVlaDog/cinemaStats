@@ -11,6 +11,8 @@ from pathlib import Path
 
 from build_film_importance import (
     DEFAULT_TIFF,
+    POPULARITY_WEIGHT,
+    RATING_COEFFICIENT_WEIGHT,
     SCORE_FORMULA,
     TIFF_AWARD_CATEGORY,
     calculate_award_bonuses,
@@ -35,6 +37,10 @@ def recalculate(path: Path, tiff_path: Path) -> tuple[int, int]:
             raise ValueError(f"{path} must contain columns {sorted(required)}")
         if "rating_coefficient" not in fields:
             fields.insert(fields.index("imdb_rating") + 1, "rating_coefficient")
+        if "rating_coefficient_weight" not in fields:
+            fields.insert(fields.index("rating_coefficient") + 1, "rating_coefficient_weight")
+        if "popularity_weight" not in fields:
+            fields.insert(fields.index("popularity_coefficient") + 1, "popularity_weight")
         rows = list(reader)
 
     tiff_matches = 0
@@ -50,13 +56,15 @@ def recalculate(path: Path, tiff_path: Path) -> tuple[int, int]:
         award_bonus = best_picture_bonus + category_award_bonus
         row.update({
             "rating_coefficient": repr(rating_component),
+            "rating_coefficient_weight": repr(RATING_COEFFICIENT_WEIGHT),
             "popularity_coefficient": repr(popularity),
+            "popularity_weight": repr(POPULARITY_WEIGHT),
             "best_picture_bonus": repr(best_picture_bonus),
             "category_award_bonus": repr(category_award_bonus),
             "award_bonus": repr(award_bonus),
             "award_wins": str(sum(award.get("result") == "winner" for award in awards)),
             "award_nominations": str(sum(award.get("result") == "nominee" for award in awards)),
-            "importance": repr(rating_component + popularity + award_bonus),
+            "importance": repr(rating_component * RATING_COEFFICIENT_WEIGHT + popularity * POPULARITY_WEIGHT + award_bonus),
             "formula": SCORE_FORMULA,
         })
 

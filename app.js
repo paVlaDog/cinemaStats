@@ -42,6 +42,7 @@ const actingCategoryOrder = new Map([
 ]);
 function awardCategoryOrder(award) {
   const category = String(award.category || '').trim().toUpperCase();
+  if (category === 'TIFF TOP 100') return -1;
   if (bestPictureCategories.has(category)) return 0;
   if (category === 'ANIMATED FEATURE FILM') return 1;
   if (category === 'FOREIGN LANGUAGE FILM' || category === 'INTERNATIONAL FEATURE FILM') return 2;
@@ -98,7 +99,7 @@ function renderAwards(awards = []) {
     const selected = award.result === 'selected';
     const category = awardCategoryLabel(award.category);
     const status = winner ? 'Победа' : selected ? 'В списке' : 'Номинация';
-    const style = winner || selected ? 'award-winner' : 'award-nomination';
+    const style = selected ? 'award-tiff' : winner ? 'award-winner' : 'award-nomination';
     const label = `${status}: ${category}`;
     const content = award.source_url
       ? `<a href="${escapeHTML(award.source_url)}" target="_blank" rel="noreferrer" aria-label="${escapeHTML(label)}">${escapeHTML(category)}</a>`
@@ -113,7 +114,12 @@ function renderCard(film) {
     ? `<p class="original">${escapeHTML(film.original_title)}</p>`
     : '';
   const importance = Number.isFinite(Number(film.importance)) ? Number(film.importance).toFixed(2) : '—';
-  const scoreParts = film.score_components ? `<p class="score-breakdown">коэф. IMDb ${Number(film.score_components.rating_coefficient ?? film.score_components.rating ?? 0).toFixed(2)} · популярность ${Number(film.score_components.popularity || 0).toFixed(2)} · награды ${Number(film.score_components.awards || 0).toFixed(2)}</p>` : '';
+  const scoreComponents = film.score_components;
+  const ratingWeight = Number(scoreComponents?.rating_weight ?? 1);
+  const popularityWeight = Number(scoreComponents?.popularity_weight ?? 1);
+  const ratingContribution = Number(scoreComponents?.rating_coefficient ?? scoreComponents?.rating ?? 0) * ratingWeight;
+  const popularityContribution = Number(scoreComponents?.popularity || 0) * popularityWeight;
+  const scoreParts = scoreComponents ? `<p class="score-breakdown">IMDb ×${ratingWeight.toLocaleString('ru-RU')} ${ratingContribution.toFixed(2)} · популярность ×${popularityWeight.toLocaleString('ru-RU')} ${popularityContribution.toFixed(2)} · награды ${Number(scoreComponents.awards || 0).toFixed(2)}</p>` : '';
   return `<article class="film-card">
     <h3>${escapeHTML(displayTitle)}</h3>
     ${originalTitleHTML}

@@ -38,9 +38,11 @@ BEST_PICTURE_NOMINATION_BONUS = 0.2
 CATEGORY_WIN_BONUS = 0.1
 CATEGORY_NOMINATION_BONUS = 0.02
 TIFF_AWARD_CATEGORY = "TIFF TOP 100"
-TIFF_AWARD_BONUS = 1.2
+TIFF_AWARD_BONUS = 2.0
 TIFF_SOURCE_URL = "https://www.tiff08.ca/essential/about/essential100/"
-SCORE_FORMULA = "(3+sign(imdb_rating-7)*(imdb_rating-7)^2) + log10(imdb_votes)-log10(5000) + oscar_tiff_award_bonus_v5"
+RATING_COEFFICIENT_WEIGHT = 1.5
+POPULARITY_WEIGHT = 2.0
+SCORE_FORMULA = "(3+sign(imdb_rating-7)*(imdb_rating-7)^2)*1.5 + (log10(imdb_votes)-log10(5000))*2 + oscar_tiff_award_bonus_v6"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -285,9 +287,11 @@ def main() -> None:
         award_bonus = film["best_picture_bonus"] + film["category_award_bonus"]
         film.update({
             "rating_coefficient": rating_component,
+            "rating_coefficient_weight": RATING_COEFFICIENT_WEIGHT,
             "popularity_coefficient": popularity,
+            "popularity_weight": POPULARITY_WEIGHT,
             "award_bonus": award_bonus,
-            "importance": rating_component + popularity + award_bonus,
+            "importance": rating_component * RATING_COEFFICIENT_WEIGHT + popularity * POPULARITY_WEIGHT + award_bonus,
             "awards_json": json.dumps(film.pop("awards"), ensure_ascii=False, separators=(",", ":")),
             "cast": "|".join(film["cast"]),
             "formula": SCORE_FORMULA,
@@ -300,7 +304,8 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fields = [
         "imdb_id", "title", "original_title", "year", "title_type", "genres", "director", "cast",
-        "imdb_rating", "rating_coefficient", "imdb_votes", "imdb_snapshot", "popularity_coefficient", "best_picture_bonus",
+        "imdb_rating", "rating_coefficient", "rating_coefficient_weight", "imdb_votes", "imdb_snapshot",
+        "popularity_coefficient", "popularity_weight", "best_picture_bonus",
         "category_award_bonus", "award_bonus", "award_wins", "award_nominations", "importance",
         "formula", "source_scope", "awards_json",
     ]
