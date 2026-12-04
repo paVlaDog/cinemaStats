@@ -96,7 +96,7 @@ def export(
     exported_ids: set[str] = set()
     with input_path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
-        required = {"imdb_id", "title", "original_title", "year", "genres", "imdb_rating", "imdb_votes",
+        required = {"imdb_id", "title", "original_title", "year", "genres", "imdb_rating", "rating_coefficient", "imdb_votes",
                     "popularity_coefficient", "award_bonus", "importance", "awards_json"}
         if not required.issubset(reader.fieldnames or []):
             raise ValueError(f"{input_path} must contain columns {sorted(required)}")
@@ -126,6 +126,7 @@ def export(
                 "importance": importance,
                 "score_components": {
                     "rating": rating,
+                    "rating_coefficient": float(row["rating_coefficient"]),
                     "popularity": float(row["popularity_coefficient"]),
                     "awards": float(row["award_bonus"]),
                 },

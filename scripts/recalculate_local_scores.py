@@ -15,6 +15,7 @@ from build_film_importance import (
     TIFF_AWARD_CATEGORY,
     calculate_award_bonuses,
     popularity_coefficient,
+    rating_coefficient,
     read_tiff_records,
     tiff_award_entry,
 )
@@ -28,10 +29,12 @@ def recalculate(path: Path, tiff_path: Path) -> tuple[int, int]:
     tiff_records = read_tiff_records(tiff_path)
     with path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
-        fields = reader.fieldnames or []
+        fields = list(reader.fieldnames or [])
         required = {"imdb_id", "title", "imdb_rating", "imdb_votes", "awards_json"}
         if not required.issubset(fields):
             raise ValueError(f"{path} must contain columns {sorted(required)}")
+        if "rating_coefficient" not in fields:
+            fields.insert(fields.index("imdb_rating") + 1, "rating_coefficient")
         rows = list(reader)
 
     tiff_matches = 0
@@ -43,15 +46,17 @@ def recalculate(path: Path, tiff_path: Path) -> tuple[int, int]:
             tiff_matches += 1
         best_picture_bonus, category_award_bonus = calculate_award_bonuses(awards)
         popularity = popularity_coefficient(int(row["imdb_votes"]))
+        rating_component = rating_coefficient(float(row["imdb_rating"]))
         award_bonus = best_picture_bonus + category_award_bonus
         row.update({
+            "rating_coefficient": repr(rating_component),
             "popularity_coefficient": repr(popularity),
             "best_picture_bonus": repr(best_picture_bonus),
             "category_award_bonus": repr(category_award_bonus),
             "award_bonus": repr(award_bonus),
             "award_wins": str(sum(award.get("result") == "winner" for award in awards)),
             "award_nominations": str(sum(award.get("result") == "nominee" for award in awards)),
-            "importance": repr(float(row["imdb_rating"]) + popularity + award_bonus),
+            "importance": repr(rating_component + popularity + award_bonus),
             "formula": SCORE_FORMULA,
         })
 
