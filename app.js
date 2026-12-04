@@ -8,6 +8,9 @@ const toYearLabel = document.querySelector('#year-to-label');
 const selectedRange = document.querySelector('#range-selected');
 const years = [...new Set(films.map(f => Number(f.year)).filter(Number.isInteger))].sort((a, b) => a - b);
 const genres = [...new Set(films.flatMap(f => Array.isArray(f.genres) ? f.genres : []))].sort((a, b) => a.localeCompare(b, 'ru'));
+const translations = window.CINEMA_TRANSLATIONS || {};
+const genreLabel = genre => translations.genres?.[genre] || genre;
+const awardCategoryLabel = category => translations.oscarCategories?.[category] || category || 'Премия «Оскар»';
 let activeGenre = '';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -29,12 +32,12 @@ if (years.length) {
   toYear.value = String(defaultTo);
 }
 genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre="">Все</button>` +
-  genres.map(genre => `<button class="genre-chip" type="button" data-genre="${escapeHTML(genre)}">${escapeHTML(genre)}</button>`).join('');
+  genres.map(genre => `<button class="genre-chip" type="button" data-genre="${escapeHTML(genre)}">${escapeHTML(genreLabel(genre))}</button>`).join('');
 
 function renderAwards(awards = []) {
   if (!awards.length) return '';
   return `<ul class="awards">${awards.map(award => {
-    const text = `${award.category || 'Премия «Оскар»'} · ${award.result === 'winner' ? 'победа' : 'номинация'}${award.ceremony ? `, церемония ${award.ceremony}` : ''}`;
+    const text = `${awardCategoryLabel(award.category)} · ${award.result === 'winner' ? 'победа' : 'номинация'}${award.ceremony ? `, церемония ${award.ceremony}` : ''}`;
     const link = award.source_url ? `<a href="${escapeHTML(award.source_url)}" target="_blank" rel="noreferrer">${escapeHTML(text)}</a>` : escapeHTML(text);
     return `<li>${link}</li>`;
   }).join('')}</ul>`;
@@ -42,7 +45,7 @@ function renderAwards(awards = []) {
 
 function renderCard(film, index) {
   const imdb = film.imdb_id ? `https://www.imdb.com/title/${encodeURIComponent(film.imdb_id)}/` : '';
-  const genresHTML = (film.genres || []).map(genre => `<span>${escapeHTML(genre)}</span>`).join('');
+  const genresHTML = (film.genres || []).map(genre => `<span>${escapeHTML(genreLabel(genre))}</span>`).join('');
   const importance = Number.isFinite(Number(film.importance)) ? Number(film.importance).toFixed(2) : '—';
   const scoreParts = film.score_components ? `<p class="score-breakdown">IMDb ${Number(film.score_components.rating || 0).toFixed(1)} · популярность ${Number(film.score_components.popularity || 0).toFixed(2)} · награды ${Number(film.score_components.awards || 0).toFixed(2)}</p>` : '';
   return `<article class="film-card">
