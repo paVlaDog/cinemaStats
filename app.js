@@ -11,9 +11,23 @@ const genres = [...new Set(films.flatMap(f => Array.isArray(f.genres) ? f.genres
 const translations = window.CINEMA_TRANSLATIONS || {};
 const genreLabel = genre => translations.genres?.[genre] || genre;
 const awardCategoryLabel = category => {
-  const label = translations.oscarCategories?.[category] || category || 'Премия «Оскар»';
-  if (['Лучший фильм', 'Лучший оригинальный сценарий', 'Лучший адаптированный сценарий'].includes(label)) return label;
-  return label.replace(/^Лучш(?:ий|ая|ее|ие)\s+/, '');
+  let label = translations.oscarCategories?.[category] || category || 'Премия «Оскар»';
+  if (label !== 'Лучший фильм') label = label.replace(/^Лучш(?:ий|ая|ее|ие)\s+/, '');
+  const compactLabels = [
+    [/^мужская роль второго плана$/i, 'Актёр второго плана'],
+    [/^женская роль второго плана$/i, 'Актриса второго плана'],
+    [/^операторская работа/i, 'Оператор'],
+    [/^режиссура/i, 'Режиссёр'],
+    [/^звук$/i, 'Звуковой монтаж'],
+    [/^работа художника-постановщика/i, 'Художник-постановщик'],
+  ];
+  for (const [pattern, replacement] of compactLabels) {
+    if (pattern.test(label)) {
+      label = label.replace(pattern, replacement);
+      break;
+    }
+  }
+  return label.charAt(0).toLocaleUpperCase('ru-RU') + label.slice(1);
 };
 let activeGenre = '';
 
