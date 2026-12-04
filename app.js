@@ -10,7 +10,11 @@ const years = [...new Set(films.map(f => Number(f.year)).filter(Number.isInteger
 const genres = [...new Set(films.flatMap(f => Array.isArray(f.genres) ? f.genres : []))].sort((a, b) => a.localeCompare(b, 'ru'));
 const translations = window.CINEMA_TRANSLATIONS || {};
 const genreLabel = genre => translations.genres?.[genre] || genre;
-const awardCategoryLabel = category => translations.oscarCategories?.[category] || category || 'Премия «Оскар»';
+const awardCategoryLabel = category => {
+  const label = translations.oscarCategories?.[category] || category || 'Премия «Оскар»';
+  if (['Лучший фильм', 'Лучший оригинальный сценарий', 'Лучший адаптированный сценарий'].includes(label)) return label;
+  return label.replace(/^Лучш(?:ий|ая|ее|ие)\s+/, '');
+};
 let activeGenre = '';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -62,7 +66,6 @@ function renderAwards(awards = []) {
 }
 
 function renderCard(film) {
-  const imdb = film.imdb_id ? `https://www.imdb.com/title/${encodeURIComponent(film.imdb_id)}/` : '';
   const genresHTML = (film.genres || []).map(genre => `<span>${escapeHTML(genreLabel(genre))}</span>`).join('');
   const displayTitle = film.title_ru || film.title || 'Без названия';
   const originalTitleHTML = film.original_title && film.original_title !== displayTitle
@@ -71,7 +74,6 @@ function renderCard(film) {
   const importance = Number.isFinite(Number(film.importance)) ? Number(film.importance).toFixed(2) : '—';
   const scoreParts = film.score_components ? `<p class="score-breakdown">IMDb ${Number(film.score_components.rating || 0).toFixed(1)} · популярность ${Number(film.score_components.popularity || 0).toFixed(2)} · награды ${Number(film.score_components.awards || 0).toFixed(2)}</p>` : '';
   return `<article class="film-card">
-    <div class="card-top">${imdb ? `<a class="imdb-link" href="${imdb}" target="_blank" rel="noreferrer">IMDb ↗</a>` : ''}</div>
     <h3>${escapeHTML(displayTitle)}</h3>
     ${originalTitleHTML}
     <div class="film-tags">${genresHTML}</div>
