@@ -15,6 +15,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -29,6 +30,7 @@ DEFAULT_CATALOG = ROOT / "data.js"
 DEFAULT_METADATA = ROOT / "data/local/tmdb_metadata.json"
 DEFAULT_CACHE = ROOT / "data/local/tmdb_titles_ru.json"
 DEFAULT_REVIEW = ROOT / "data/local/tmdb_titles_review.csv"
+DEFAULT_OVERRIDES = ROOT / "data/title_overrides_ru.json"
 TOKEN_FILE = ROOT / "data/local/tmdb_access_token.txt"
 API_ROOT = "https://api.themoviedb.org/3"
 CYRILLIC = re.compile(r"[А-Яа-яЁё]")
@@ -182,7 +184,28 @@ def save_cache(path: Path, cache: dict[str, Any]) -> None:
     temporary.replace(path)
 
 
-def write_reports(cache: dict[str, Any], review_path: Path) -> None:
+def title_key(value: str) -> str:
+    normalized = unicodedata.normalize("NFKC", value).casefold()
+    return "".join(character for character in normalized if character.isalnum())
+
+
+def has_approved_override(film: dict[str, Any], overrides: list[dict[str, Any]]) -> bool:
+    film_titles = {title_key(film.get("title", "")), title_key(film.get("original_title", ""))}
+    for override in overrides:
+        if int(override.get("year", -1)) != int(film.get("year", -2)):
+            continue
+        if title_key(override.get("source_title", "")) not in film_titles:
+            continue
+        if override.get("director") and title_key(override["director"]) != title_key(film.get("director", "")):
+            continue
+        return True
+    return False
+
+
+def write_reports(
+    cache: dict[str, Any], review_path: Path, films: list[dict[str, Any]], overrides: list[dict[str, Any]]
+) -> None:
+    catalog_by_id = {film.get("imdb_id"): film for film in films}
     rows = [
         {
             "year": item.get("year", ""),
@@ -210,7 +233,11 @@ def write_reports(cache: dict[str, Any], review_path: Path) -> None:
     with review_path.open("w", encoding="utf-8-sig", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=fieldnames)
         writer.writeheader()
-        writer.writerows(row for row in rows if row["status"] != "ready")
+        writer.writerows(
+            row for row in rows
+            if row["status"] != "ready"
+            and not has_approved_override(catalog_by_id.get(row["imdb_id"], {}), overrides)
+        )
 
 
 def main() -> None:
@@ -219,6 +246,7 @@ def main() -> None:
     parser.add_argument("--metadata", type=Path, default=DEFAULT_METADATA, help="Local TMDb metadata cache")
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE, help="Local Russian-title cache")
     parser.add_argument("--review", type=Path, default=DEFAULT_REVIEW, help="CSV report of titles needing review")
+    parser.add_argument("--title-overrides", type=Path, default=DEFAULT_OVERRIDES, help="Reviewed Russian-title overrides")
     parser.add_argument("--workers", type=int, default=4, help="Concurrent API workers (default: 4)")
     parser.add_argument("--refresh", action="store_true", help="Refetch all catalog titles")
     args = parser.parse_args()
@@ -284,7 +312,10 @@ def main() -> None:
                     print(f"Processed {completed:,}/{len(pending):,}", flush=True)
 
     save_cache(args.cache, cache)
-    write_reports(cache, args.review)
+    overrides: list[dict[str, Any]] = []
+    if args.title_overrides.is_file():
+        overrides = json.loads(args.title_overrides.read_text(encoding="utf-8")).get("approved", [])
+    write_reports(cache, args.review, films, overrides)
     counts: dict[str, int] = {}
     for item in cache.values():
         status = item.get("status", "unknown")

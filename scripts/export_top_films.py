@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data/local/film_importance.csv"
 DEFAULT_OUTPUT = ROOT / "data.js"
 DEFAULT_TMDB_CACHE = ROOT / "data/local/tmdb_metadata.json"
+DEFAULT_TITLE_CACHE = ROOT / "data/local/tmdb_titles_ru.json"
+DEFAULT_TITLE_OVERRIDES = ROOT / "data/title_overrides_ru.json"
 MAX_PER_YEAR = 20
 
 
@@ -32,10 +35,49 @@ def parse_awards(value: str) -> list[dict[str, Any]]:
     return awards
 
 
-def export(input_path: Path, output_path: Path, limit: int, tmdb_cache_path: Path | None = DEFAULT_TMDB_CACHE) -> int:
+def title_key(value: str) -> str:
+    normalized = unicodedata.normalize("NFKC", value).casefold()
+    return "".join(character for character in normalized if character.isalnum())
+
+
+def load_title_overrides(path: Path | None) -> list[dict[str, Any]]:
+    if not path or not path.is_file():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data.get("approved", [])
+
+
+def get_manual_title(
+    title: str, original_title: str, director: str, year: int, overrides: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    film_titles = {title_key(title), title_key(original_title)}
+    for override in overrides:
+        if int(override.get("year", -1)) != year:
+            continue
+        if title_key(override.get("source_title", "")) not in film_titles:
+            continue
+        required_director = override.get("director")
+        if required_director and title_key(required_director) != title_key(director):
+            continue
+        return override
+    return None
+
+
+def export(
+    input_path: Path,
+    output_path: Path,
+    limit: int,
+    tmdb_cache_path: Path | None = DEFAULT_TMDB_CACHE,
+    title_cache_path: Path | None = DEFAULT_TITLE_CACHE,
+    title_overrides_path: Path | None = DEFAULT_TITLE_OVERRIDES,
+) -> int:
     tmdb_cache: dict[str, dict[str, Any]] = {}
     if tmdb_cache_path and tmdb_cache_path.is_file():
         tmdb_cache = json.loads(tmdb_cache_path.read_text(encoding="utf-8"))
+    title_cache: dict[str, dict[str, Any]] = {}
+    if title_cache_path and title_cache_path.is_file():
+        title_cache = json.loads(title_cache_path.read_text(encoding="utf-8"))
+    title_overrides = load_title_overrides(title_overrides_path)
     by_year: dict[int, list[dict[str, Any]]] = defaultdict(list)
     with input_path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
@@ -76,6 +118,20 @@ def export(input_path: Path, output_path: Path, limit: int, tmdb_cache_path: Pat
             film["production_countries"] = tmdb.get("production_countries", [])
             film["revenue_usd"] = tmdb.get("revenue_usd")
             film["tmdb_id"] = tmdb.get("tmdb_id")
+            localized = title_cache.get(row["imdb_id"], {})
+            manual = get_manual_title(row["title"], row["original_title"], row.get("director", ""), year, title_overrides)
+            if manual:
+                film["title_ru"] = manual["title_ru"]
+                film["title_ru_source"] = "CinemaStats editorial override"
+                film["title_ru_alternatives"] = manual.get("alternatives_ru", [])
+            elif localized.get("status") == "ready" and localized.get("title_ru"):
+                film["title_ru"] = localized["title_ru"]
+                film["title_ru_source"] = "TMDb Russian translation"
+                film["title_ru_alternatives"] = []
+            else:
+                film["title_ru"] = ""
+                film["title_ru_source"] = ""
+                film["title_ru_alternatives"] = []
             by_year[year].append(film)
 
     films: list[dict[str, Any]] = []
@@ -94,13 +150,15 @@ def main() -> None:
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="Local joined CSV")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Public JavaScript catalog")
     parser.add_argument("--tmdb-cache", type=Path, default=DEFAULT_TMDB_CACHE, help="Optional local TMDb metadata cache")
+    parser.add_argument("--title-cache", type=Path, default=DEFAULT_TITLE_CACHE, help="Optional local Russian-title cache")
+    parser.add_argument("--title-overrides", type=Path, default=DEFAULT_TITLE_OVERRIDES, help="Reviewed Russian-title overrides")
     parser.add_argument("--per-year", type=int, default=MAX_PER_YEAR, help="Maximum exported films per year")
     args = parser.parse_args()
     if args.per_year < 1:
         raise ValueError("--per-year must be at least 1")
     if not args.input.is_file():
         raise FileNotFoundError(f"Input file not found: {args.input}")
-    count = export(args.input, args.output, args.per_year, args.tmdb_cache)
+    count = export(args.input, args.output, args.per_year, args.tmdb_cache, args.title_cache, args.title_overrides)
     print(f"Exported {count:,} films (up to {args.per_year} per year) to {args.output}")
 
 

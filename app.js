@@ -46,12 +46,16 @@ function renderAwards(awards = []) {
 function renderCard(film, index) {
   const imdb = film.imdb_id ? `https://www.imdb.com/title/${encodeURIComponent(film.imdb_id)}/` : '';
   const genresHTML = (film.genres || []).map(genre => `<span>${escapeHTML(genreLabel(genre))}</span>`).join('');
+  const displayTitle = film.title_ru || film.title || 'Без названия';
+  const originalTitleHTML = film.original_title && film.original_title !== displayTitle
+    ? `<p class="original">${escapeHTML(film.original_title)}</p>`
+    : '';
   const importance = Number.isFinite(Number(film.importance)) ? Number(film.importance).toFixed(2) : '—';
   const scoreParts = film.score_components ? `<p class="score-breakdown">IMDb ${Number(film.score_components.rating || 0).toFixed(1)} · популярность ${Number(film.score_components.popularity || 0).toFixed(2)} · награды ${Number(film.score_components.awards || 0).toFixed(2)}</p>` : '';
   return `<article class="film-card">
     <div class="card-top"><span class="rank">${String(index + 1).padStart(2, '0')}</span>${imdb ? `<a class="imdb-link" href="${imdb}" target="_blank" rel="noreferrer">IMDb ↗</a>` : ''}</div>
-    <p class="original">${escapeHTML(film.original_title || '')}</p>
-    <h3>${escapeHTML(film.title || 'Без названия')}</h3>
+    <h3>${escapeHTML(displayTitle)}</h3>
+    ${originalTitleHTML}
     <div class="film-tags">${genresHTML}</div>
     <dl class="credits">
       ${film.director ? `<div><dt>Режиссёр</dt><dd>${escapeHTML(film.director)}</dd></div>` : ''}
