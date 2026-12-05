@@ -4,9 +4,12 @@ const genreNav = document.querySelector('#genre-nav');
 const sortSelect = document.querySelector('#sort-by');
 const fromYear = document.querySelector('#year-from');
 const toYear = document.querySelector('#year-to');
-const fromYearLabel = document.querySelector('#year-from-label');
-const toYearLabel = document.querySelector('#year-to-label');
-const selectedRange = document.querySelector('#range-selected');
+const fromYearValue = document.querySelector('#year-from-value');
+const toYearValue = document.querySelector('#year-to-value');
+const yearSelectedRange = document.querySelector('#year-range-selected');
+const importanceSlider = document.querySelector('#importance-slider');
+const importanceValue = document.querySelector('#importance-value');
+const importanceSelectedRange = document.querySelector('#importance-range-selected');
 const years = [...new Set(films.map(f => Number(f.year)).filter(Number.isInteger))].sort((a, b) => a - b);
 const genres = [...new Set(films.flatMap(f => Array.isArray(f.genres) ? f.genres : []))].sort((a, b) => a.localeCompare(b, 'ru'));
 const translations = window.CINEMA_TRANSLATIONS || {};
@@ -102,7 +105,20 @@ if (years.length) {
   }
   fromYear.value = String(defaultFrom);
   toYear.value = String(defaultTo);
+  for (const input of [fromYearValue, toYearValue]) {
+    input.min = String(minYear);
+    input.max = String(maxYear);
+  }
 }
+const importanceValues = films.map(film => Number(film.importance)).filter(Number.isFinite);
+const minImportance = importanceValues.length ? Math.floor(Math.min(...importanceValues) * 100) / 100 : 0;
+const maxImportance = importanceValues.length ? Math.ceil(Math.max(...importanceValues) * 100) / 100 : 10;
+importanceSlider.min = String(minImportance);
+importanceSlider.max = String(maxImportance);
+importanceValue.min = String(minImportance);
+importanceValue.max = String(maxImportance);
+importanceSlider.value = String(minImportance);
+importanceValue.value = String(minImportance.toFixed(2));
 genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre="">Все</button>` +
   genres.map(genre => `<button class="genre-chip" type="button" data-genre="${escapeHTML(genre)}">${escapeHTML(genreLabel(genre))}</button>`).join('');
 
@@ -149,9 +165,11 @@ function renderCard(film) {
 function render() {
   const lower = Number(fromYear.value);
   const upper = Number(toYear.value);
+  const importanceFloor = Number(importanceSlider.value);
   const filtered = films.filter(film => {
     const year = Number(film.year);
-    return year >= lower && year <= upper && (!activeGenre || (film.genres || []).includes(activeGenre));
+    return year >= lower && year <= upper && Number(film.importance) >= importanceFloor
+      && (!activeGenre || (film.genres || []).includes(activeGenre));
   });
   const grouped = new Map();
   for (const film of filtered) (grouped.get(film.year) || grouped.set(film.year, []).get(film.year)).push(film);
@@ -162,15 +180,15 @@ function render() {
       <header class="year-heading"><h2 id="year-${escapeHTML(year)}">${escapeHTML(year)}</h2><span>${yearFilms.length} ${yearFilms.length === 1 ? 'ФИЛЬМ' : 'ФИЛЬМОВ'}</span></header>
       <div class="film-rail" tabindex="0" aria-label="Фильмы ${escapeHTML(year)}, прокручивайте по горизонтали">${yearFilms.map(renderCard).join('')}</div>
     </section>`;
-  }).join('') || `<p class="empty">${films.length ? 'Для выбранного диапазона и жанра фильмов нет.' : 'Публичный каталог пока не загружен. Сначала выберем источник данных, условия которого разрешают публикацию на сайте.'}</p>`;
+  }).join('') || `<p class="empty">${films.length ? 'По выбранным условиям фильтров фильмов нет.' : 'Публичный каталог пока не загружен. Сначала выберем источник данных, условия которого разрешают публикацию на сайте.'}</p>`;
   document.querySelector('#film-count').textContent = String(filtered.length).padStart(2, '0');
 }
 
-function updateYearRange() {
+function syncYearRange(changedControl) {
   let lower = Number(fromYear.value);
   let upper = Number(toYear.value);
   if (lower > upper) {
-    if (document.activeElement === fromYear) {
+    if (changedControl === 'from') {
       upper = lower;
       toYear.value = String(upper);
     } else {
@@ -178,14 +196,25 @@ function updateYearRange() {
       fromYear.value = String(lower);
     }
   }
-  fromYearLabel.textContent = String(lower);
-  toYearLabel.textContent = String(upper);
+  fromYearValue.value = String(lower);
+  toYearValue.value = String(upper);
   const min = Number(fromYear.min);
   const span = Number(fromYear.max) - min || 1;
   const start = ((lower - min) / span) * 100;
   const end = ((upper - min) / span) * 100;
-  selectedRange.style.left = `${start}%`;
-  selectedRange.style.width = `${end - start}%`;
+  yearSelectedRange.style.left = `${start}%`;
+  yearSelectedRange.style.width = `${end - start}%`;
+}
+function syncImportanceRange() {
+  importanceValue.value = Number(importanceSlider.value).toFixed(2);
+  const min = Number(importanceSlider.min);
+  const span = Number(importanceSlider.max) - min || 1;
+  const start = ((Number(importanceSlider.value) - min) / span) * 100;
+  importanceSelectedRange.style.left = `${start}%`;
+  importanceSelectedRange.style.width = `${100 - start}%`;
+}
+function clampNumber(value, min, max, fallback) {
+  return Math.min(max, Math.max(min, Number.isFinite(value) ? value : fallback));
 }
 
 let renderFrame = 0;
@@ -199,14 +228,38 @@ function scheduleRender() {
 
 for (const slider of [fromYear, toYear]) {
   slider.addEventListener('input', () => {
-    updateYearRange();
+    syncYearRange(slider === fromYear ? 'from' : 'to');
     scheduleRender();
   });
 }
+fromYearValue.addEventListener('change', () => {
+  fromYear.value = String(clampNumber(Number(fromYearValue.value), Number(fromYear.min), Number(toYear.value), Number(fromYear.value)));
+  syncYearRange('from');
+  render();
+});
+toYearValue.addEventListener('change', () => {
+  toYear.value = String(clampNumber(Number(toYearValue.value), Number(fromYear.value), Number(toYear.max), Number(toYear.value)));
+  syncYearRange('to');
+  render();
+});
+importanceSlider.addEventListener('input', () => {
+  syncImportanceRange();
+  scheduleRender();
+});
+importanceValue.addEventListener('change', () => {
+  importanceSlider.value = String(clampNumber(Number(importanceValue.value), minImportance, maxImportance, minImportance));
+  syncImportanceRange();
+  render();
+});
 document.querySelector('#all-years').addEventListener('click', () => {
   fromYear.value = fromYear.min;
   toYear.value = toYear.max;
-  updateYearRange();
+  syncYearRange();
+  render();
+});
+document.querySelector('#all-importance').addEventListener('click', () => {
+  importanceSlider.value = String(minImportance);
+  syncImportanceRange();
   render();
 });
 genreNav.addEventListener('click', event => {
@@ -221,6 +274,7 @@ sortSelect.addEventListener('change', () => {
   render();
 });
 render();
-updateYearRange();
+syncYearRange();
+syncImportanceRange();
 const snapshot = films.find(film => film.imdb_snapshot)?.imdb_snapshot;
 document.querySelector('#snapshot-date').textContent = snapshot || 'дата не указана';
