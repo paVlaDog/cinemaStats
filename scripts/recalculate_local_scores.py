@@ -20,6 +20,7 @@ from build_film_importance import (
     popularity_log4,
     read_tmdb_country_cache,
     read_tiff_records,
+    rating_year_multiplier,
     tiff_award_entry,
 )
 
@@ -53,7 +54,7 @@ def recalculate(path: Path, tiff_path: Path, tmdb_path: Path) -> tuple[int, int]
             tiff_matches += 1
         year = int(row["year"])
         best_picture_bonus, category_award_bonus, tiff_bonus = calculate_award_bonuses(awards, year)
-        rating_multiplier = 0.5 if year < 1970 and tiff_bonus == 0 else 1.0
+        rating_multiplier = rating_year_multiplier(year, tiff_bonus > 0)
         popularity = popularity_log4(int(row["imdb_votes"]))
         age_bonus = popularity_age_bonus(year)
         non_us_bonus = non_us_production_bonus(tmdb_countries.get(row["imdb_id"], []))

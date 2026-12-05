@@ -43,7 +43,7 @@ TIFF_SOURCE_URL = "https://www.tiff08.ca/essential/about/essential100/"
 TIFF_BASE_BONUS = 0.5
 DECADE_BONUS_STEP = 0.1
 NON_US_PRODUCTION_BONUS = 0.5
-SCORE_FORMULA = "imdb_rating*rating_multiplier + log4(imdb_votes) + popularity_age_bonus + non_us_bonus + oscar_bonus + tiff_bonus_v9"
+SCORE_FORMULA = "imdb_rating*rating_multiplier + log4(imdb_votes) + popularity_age_bonus + non_us_bonus + oscar_bonus + tiff_bonus_v10"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -246,6 +246,13 @@ def popularity_age_bonus(year: int) -> float:
     return (math.floor((1990 - year) / 10) + 1) * DECADE_BONUS_STEP
 
 
+def rating_year_multiplier(year: int, is_tiff: bool) -> float:
+    if is_tiff or year >= 2001:
+        return 1.0
+    decades_before_2001 = (2001 - year + 9) // 10
+    return max(0.0, round(1.0 - decades_before_2001 * 0.1, 10))
+
+
 def tiff_era_bonus(year: int) -> float:
     if year >= 2001:
         return TIFF_BASE_BONUS
@@ -315,7 +322,7 @@ def main() -> None:
         popularity = popularity_log4(film["imdb_votes"])
         best_picture_bonus, category_award_bonus, tiff_bonus = calculate_award_bonuses(film["awards"], year)
         is_tiff = tiff_bonus > 0
-        rating_multiplier = 0.5 if year < 1970 and not is_tiff else 1.0
+        rating_multiplier = rating_year_multiplier(year, is_tiff)
         age_bonus = popularity_age_bonus(year)
         non_us_bonus = non_us_production_bonus(tmdb_countries.get(film["imdb_id"], []))
         popularity_total = popularity + age_bonus + non_us_bonus
