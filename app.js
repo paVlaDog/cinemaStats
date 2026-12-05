@@ -1,5 +1,7 @@
 const films = Array.isArray(window.FILMS) ? window.FILMS : [];
 const list = document.querySelector('#film-list');
+const groupToggle = document.querySelector('#group-toggle');
+let ungrouped = false;
 const genreNav = document.querySelector('#genre-nav');
 const sortSelect = document.querySelector('#sort-by');
 const fromYear = document.querySelector('#year-from');
@@ -137,7 +139,7 @@ function renderAwards(awards = []) {
   }).join('')}</ul>`;
 }
 
-function renderCard(film) {
+function renderCard(film, showYear = false) {
   const displayTitle = film.title_ru || film.title || 'Без названия';
   const rawPosterPath = typeof film.poster_path === 'string' ? film.poster_path : '';
   const posterPath = /^\/[a-zA-Z0-9._/-]+$/.test(rawPosterPath) && !rawPosterPath.includes('..') ? rawPosterPath : '';
@@ -152,7 +154,7 @@ function renderCard(film) {
   return `<article class="film-card">
     <div class="film-card-head">
       <img class="film-poster${posterPath ? '' : ' is-placeholder'}" src="${escapeHTML(posterUrl)}" alt="Постер фильма «${escapeHTML(displayTitle)}»" data-poster-source="${posterPath ? 'tmdb' : 'fallback'}" loading="lazy" decoding="async" width="78" height="117">
-      <div class="film-heading"><h3>${escapeHTML(displayTitle)}</h3>${originalTitleHTML}</div>
+      <div class="film-heading"><h3>${escapeHTML(displayTitle)}</h3>${showYear ? `<p class="film-year">${escapeHTML(film.year)}</p>` : ''}${originalTitleHTML}</div>
     </div>
     <dl class="credits">
       ${film.genres?.length ? `<div><dt>Жанры</dt><dd>${film.genres.map(genre => escapeHTML(genreLabel(genre))).join(', ')}</dd></div>` : ''}
@@ -185,6 +187,10 @@ function render() {
     return year >= lower && year <= upper && Number(film.importance) >= importanceFloor
       && (!activeGenre || (film.genres || []).includes(activeGenre));
   });
+  if (ungrouped && filtered.length) {
+    list.innerHTML = `<div class="film-grid">${filtered.sort(compareFilms).map(film => renderCard(film, true)).join('')}</div>`;
+    return;
+  }
   const grouped = new Map();
   for (const film of filtered) (grouped.get(film.year) || grouped.set(film.year, []).get(film.year)).push(film);
   const yearsToShow = [...grouped.keys()].sort((a, b) => Number(b) - Number(a));
@@ -269,6 +275,12 @@ genreNav.addEventListener('click', event => {
   if (!button) return;
   activeGenre = button.dataset.genre;
   genreNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
+  render();
+});
+groupToggle.addEventListener('click', () => {
+  ungrouped = !ungrouped;
+  groupToggle.setAttribute('aria-pressed', String(ungrouped));
+  groupToggle.textContent = ungrouped ? 'Разбить по годам' : 'Не разбивать на годы';
   render();
 });
 sortSelect.addEventListener('change', () => {
