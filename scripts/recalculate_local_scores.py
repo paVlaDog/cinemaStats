@@ -11,10 +11,14 @@ from pathlib import Path
 
 from build_film_importance import (
     DEFAULT_TIFF,
+    DEFAULT_TMDB_CACHE,
     SCORE_FORMULA,
     TIFF_AWARD_CATEGORY,
     calculate_award_bonuses,
+    non_us_production_bonus,
+    popularity_age_bonus,
     popularity_log4,
+    read_tmdb_country_cache,
     read_tiff_records,
     tiff_award_entry,
 )
@@ -24,8 +28,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data/local/film_importance.csv"
 
 
-def recalculate(path: Path, tiff_path: Path) -> tuple[int, int]:
+def recalculate(path: Path, tiff_path: Path, tmdb_path: Path) -> tuple[int, int]:
     tiff_records = read_tiff_records(tiff_path)
+    tmdb_countries = read_tmdb_country_cache(tmdb_path)
     with path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         fields = list(reader.fieldnames or [])
@@ -34,8 +39,9 @@ def recalculate(path: Path, tiff_path: Path) -> tuple[int, int]:
             raise ValueError(f"{path} must contain columns {sorted(required)}")
         obsolete_fields = {"rating_coefficient", "rating_coefficient_weight", "popularity_coefficient", "popularity_weight", "popularity_log2"}
         fields = [field for field in fields if field not in obsolete_fields]
-        if "popularity_log4" not in fields:
-            fields.insert(fields.index("imdb_votes") + 1, "popularity_log4")
+        for field in ("rating_multiplier", "popularity_log4", "popularity_age_bonus", "non_us_bonus", "tiff_bonus"):
+            if field not in fields:
+                fields.insert(fields.index("imdb_votes") + 1, field)
         rows = list(reader)
 
     tiff_matches = 0
@@ -45,17 +51,25 @@ def recalculate(path: Path, tiff_path: Path) -> tuple[int, int]:
             awards.append(tiff_award_entry(tiff_records[row["imdb_id"]]))
             row["awards_json"] = json.dumps(awards, ensure_ascii=False, separators=(",", ":"))
             tiff_matches += 1
-        best_picture_bonus, category_award_bonus = calculate_award_bonuses(awards)
+        year = int(row["year"])
+        best_picture_bonus, category_award_bonus, tiff_bonus = calculate_award_bonuses(awards, year)
+        rating_multiplier = 0.5 if year < 1970 and tiff_bonus == 0 else 1.0
         popularity = popularity_log4(int(row["imdb_votes"]))
-        award_bonus = best_picture_bonus + category_award_bonus
+        age_bonus = popularity_age_bonus(year)
+        non_us_bonus = non_us_production_bonus(tmdb_countries.get(row["imdb_id"], []))
+        award_bonus = best_picture_bonus + category_award_bonus + tiff_bonus
         row.update({
+            "rating_multiplier": repr(rating_multiplier),
             "popularity_log4": repr(popularity),
+            "popularity_age_bonus": repr(age_bonus),
+            "non_us_bonus": repr(non_us_bonus),
             "best_picture_bonus": repr(best_picture_bonus),
             "category_award_bonus": repr(category_award_bonus),
+            "tiff_bonus": repr(tiff_bonus),
             "award_bonus": repr(award_bonus),
             "award_wins": str(sum(award.get("result") == "winner" for award in awards)),
             "award_nominations": str(sum(award.get("result") == "nominee" for award in awards)),
-            "importance": repr(float(row["imdb_rating"]) + popularity + award_bonus),
+            "importance": repr(float(row["imdb_rating"]) * rating_multiplier + popularity + age_bonus + non_us_bonus + award_bonus),
             "formula": SCORE_FORMULA,
         })
 
@@ -73,12 +87,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="Existing local IMDb/Oscar table")
     parser.add_argument("--tiff", type=Path, default=DEFAULT_TIFF, help="TIFF Essential 100 crosswalk")
+    parser.add_argument("--tmdb", type=Path, default=DEFAULT_TMDB_CACHE, help="Optional local TMDb country cache")
     args = parser.parse_args()
     if not args.input.is_file():
         raise FileNotFoundError(f"Input file not found: {args.input}")
     if not args.tiff.is_file():
         raise FileNotFoundError(f"TIFF crosswalk not found: {args.tiff}")
-    total, tiff_matches = recalculate(args.input, args.tiff)
+    total, tiff_matches = recalculate(args.input, args.tiff, args.tmdb)
     print(f"Recalculated scores for {total:,} local films; added TIFF recognition to {tiff_matches:,}")
     print(f"Formula: {SCORE_FORMULA}")
 

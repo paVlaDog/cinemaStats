@@ -23,6 +23,7 @@ DEFAULT_RATINGS = ROOT / "data/imdb/title.ratings.tsv.gz"
 DEFAULT_BASICS = ROOT / "data/imdb/title.basics.tsv.gz"
 DEFAULT_OSCARS = ROOT / "data/awards/oscars.tsv"
 DEFAULT_TIFF = ROOT / "data/awards/tiff_essential_100.csv"
+DEFAULT_TMDB_CACHE = ROOT / "data/local/tmdb_metadata.json"
 DEFAULT_OUTPUT = ROOT / "data/local/film_importance.csv"
 DEFAULT_CREW = ROOT / "data/imdb/title.crew.tsv.gz"
 DEFAULT_PRINCIPALS = ROOT / "data/imdb/title.principals.tsv.gz"
@@ -38,9 +39,11 @@ BEST_PICTURE_NOMINATION_BONUS = 0.2
 CATEGORY_WIN_BONUS = 0.1
 CATEGORY_NOMINATION_BONUS = 0.02
 TIFF_AWARD_CATEGORY = "TIFF TOP 100"
-TIFF_AWARD_BONUS = 1.2
 TIFF_SOURCE_URL = "https://www.tiff08.ca/essential/about/essential100/"
-SCORE_FORMULA = "imdb_rating + log4(imdb_votes) + oscar_tiff_award_bonus_v8"
+TIFF_BASE_BONUS = 0.5
+DECADE_BONUS_STEP = 0.1
+NON_US_PRODUCTION_BONUS = 0.5
+SCORE_FORMULA = "imdb_rating*rating_multiplier + log4(imdb_votes) + popularity_age_bonus + non_us_bonus + oscar_bonus + tiff_bonus_v9"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -217,17 +220,50 @@ def add_tiff_records(path: Path, films: dict[str, dict[str, Any]]) -> int:
             continue
         if any(award.get("category") == TIFF_AWARD_CATEGORY for award in film["awards"]):
             continue
-        film["category_award_bonus"] += TIFF_AWARD_BONUS
         film["awards"].append(tiff_award_entry(record))
         matched += 1
     return matched
+
+
+def read_tmdb_country_cache(path: Path) -> dict[str, list[dict[str, Any]]]:
+    if not path.is_file():
+        return {}
+    cache = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        imdb_id: item.get("production_countries", [])
+        for imdb_id, item in cache.items()
+        if isinstance(item, dict) and item.get("production_countries")
+    }
 
 
 def popularity_log4(votes: int) -> float:
     return math.log(votes, 4)
 
 
-def calculate_award_bonuses(awards: list[dict[str, Any]]) -> tuple[float, float]:
+def popularity_age_bonus(year: int) -> float:
+    if year >= 1991:
+        return 0.0
+    return (math.floor((1990 - year) / 10) + 1) * DECADE_BONUS_STEP
+
+
+def tiff_era_bonus(year: int) -> float:
+    if year >= 2001:
+        return TIFF_BASE_BONUS
+    return TIFF_BASE_BONUS + (1 + math.floor((2000 - year) / 10)) * DECADE_BONUS_STEP
+
+
+def non_us_production_bonus(countries: list[dict[str, Any]]) -> float:
+    if not countries:
+        return 0.0
+    has_us = any(
+        str(country.get("code") or "").upper() == "US"
+        or str(country.get("name") or "").casefold() in {"united states", "united states of america"}
+        for country in countries
+    )
+    return 0.0 if has_us else NON_US_PRODUCTION_BONUS
+
+
+def calculate_award_bonuses(awards: list[dict[str, Any]], year: int) -> tuple[float, float, float]:
     best_picture_bonus = 0.0
     category_award_bonus = 0.0
     tiff_bonus_applied = False
@@ -236,14 +272,13 @@ def calculate_award_bonuses(awards: list[dict[str, Any]]) -> tuple[float, float]
         category = str(award.get("category") or "").strip().upper()
         if category == TIFF_AWARD_CATEGORY:
             if not tiff_bonus_applied:
-                category_award_bonus += TIFF_AWARD_BONUS
                 tiff_bonus_applied = True
         elif category in BEST_PICTURE_CATEGORIES:
             bonus = BEST_PICTURE_WIN_BONUS if winner else BEST_PICTURE_NOMINATION_BONUS
             best_picture_bonus = max(best_picture_bonus, bonus)
         else:
             category_award_bonus += CATEGORY_WIN_BONUS if winner else CATEGORY_NOMINATION_BONUS
-    return best_picture_bonus, category_award_bonus
+    return best_picture_bonus, category_award_bonus, tiff_era_bonus(year) if tiff_bonus_applied else 0.0
 
 
 def main() -> None:
@@ -252,6 +287,7 @@ def main() -> None:
     parser.add_argument("--basics", type=Path, default=DEFAULT_BASICS)
     parser.add_argument("--oscars", type=Path, default=DEFAULT_OSCARS)
     parser.add_argument("--tiff", type=Path, default=DEFAULT_TIFF)
+    parser.add_argument("--tmdb", type=Path, default=DEFAULT_TMDB_CACHE, help="Optional local TMDb country cache")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--min-votes", type=int, default=MINIMUM_VOTES, help="Inclusive IMDb vote threshold")
     parser.add_argument("--snapshot", default="", help="IMDb dataset snapshot date (YYYY-MM-DD), if known")
@@ -272,14 +308,28 @@ def main() -> None:
     read_people((args.crew, args.principals, args.names), films)
     matched_awards = add_oscar_records(args.oscars, films)
     matched_tiff = add_tiff_records(args.tiff, films)
+    tmdb_countries = read_tmdb_country_cache(args.tmdb)
 
     for film in films.values():
+        year = int(film["year"])
         popularity = popularity_log4(film["imdb_votes"])
-        award_bonus = film["best_picture_bonus"] + film["category_award_bonus"]
+        best_picture_bonus, category_award_bonus, tiff_bonus = calculate_award_bonuses(film["awards"], year)
+        is_tiff = tiff_bonus > 0
+        rating_multiplier = 0.5 if year < 1970 and not is_tiff else 1.0
+        age_bonus = popularity_age_bonus(year)
+        non_us_bonus = non_us_production_bonus(tmdb_countries.get(film["imdb_id"], []))
+        popularity_total = popularity + age_bonus + non_us_bonus
+        award_bonus = best_picture_bonus + category_award_bonus + tiff_bonus
         film.update({
             "popularity_log4": popularity,
+            "popularity_age_bonus": age_bonus,
+            "non_us_bonus": non_us_bonus,
+            "rating_multiplier": rating_multiplier,
+            "tiff_bonus": tiff_bonus,
+            "best_picture_bonus": best_picture_bonus,
+            "category_award_bonus": category_award_bonus,
             "award_bonus": award_bonus,
-            "importance": film["imdb_rating"] + popularity + award_bonus,
+            "importance": film["imdb_rating"] * rating_multiplier + popularity_total + award_bonus,
             "awards_json": json.dumps(film.pop("awards"), ensure_ascii=False, separators=(",", ":")),
             "cast": "|".join(film["cast"]),
             "formula": SCORE_FORMULA,
@@ -292,8 +342,9 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fields = [
         "imdb_id", "title", "original_title", "year", "title_type", "genres", "director", "cast",
-        "imdb_rating", "imdb_votes", "imdb_snapshot", "popularity_log4", "best_picture_bonus",
-        "category_award_bonus", "award_bonus", "award_wins", "award_nominations", "importance",
+        "imdb_rating", "imdb_votes", "imdb_snapshot", "rating_multiplier", "popularity_log4",
+        "popularity_age_bonus", "non_us_bonus", "best_picture_bonus", "category_award_bonus",
+        "tiff_bonus", "award_bonus", "award_wins", "award_nominations", "importance",
         "formula", "source_scope", "awards_json",
     ]
     films_sorted = sorted(films.values(), key=lambda film: (-film["importance"], film["year"], film["title"].casefold()))

@@ -96,15 +96,13 @@ function countryLabel(country) {
 if (years.length) {
   const minYear = years[0];
   const maxYear = years.at(-1);
-  const defaultFrom = Math.max(minYear, Math.min(2000, maxYear));
-  const defaultTo = Math.max(defaultFrom, Math.min(2026, maxYear));
   for (const slider of [fromYear, toYear]) {
     slider.min = String(minYear);
     slider.max = String(maxYear);
     slider.disabled = false;
   }
-  fromYear.value = String(defaultFrom);
-  toYear.value = String(defaultTo);
+  fromYear.value = String(minYear);
+  toYear.value = String(maxYear);
   for (const input of [fromYearValue, toYearValue]) {
     input.min = String(minYear);
     input.max = String(maxYear);
@@ -117,8 +115,9 @@ importanceSlider.min = String(minImportance);
 importanceSlider.max = String(maxImportance);
 importanceValue.min = String(minImportance);
 importanceValue.max = String(maxImportance);
-importanceSlider.value = String(minImportance);
-importanceValue.value = String(minImportance.toFixed(2));
+const defaultImportance = Math.min(maxImportance, Math.max(minImportance, 17));
+importanceSlider.value = String(defaultImportance);
+importanceValue.value = defaultImportance.toFixed(2);
 genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre="">Все</button>` +
   genres.map(genre => `<button class="genre-chip" type="button" data-genre="${escapeHTML(genre)}">${escapeHTML(genreLabel(genre))}</button>`).join('');
 
@@ -145,7 +144,7 @@ function renderCard(film) {
     : '';
   const importance = Number.isFinite(Number(film.importance)) ? Number(film.importance).toFixed(2) : '—';
   const scoreComponents = film.score_components;
-  const scoreParts = scoreComponents ? `<p class="score-breakdown">IMDb ${Number(scoreComponents.rating || 0).toFixed(1)} · популярность ${Number(scoreComponents.popularity || 0).toFixed(2)} · награды ${Number(scoreComponents.awards || 0).toFixed(2)}</p>` : '';
+  const scoreParts = scoreComponents ? `<p class="score-breakdown">IMDb ${Number(scoreComponents.rating || 0).toFixed(1)}${Number(scoreComponents.rating_multiplier ?? 1) < 1 ? ` ×${Number(scoreComponents.rating_multiplier).toLocaleString('ru-RU')}` : ''} · популярность ${Number(scoreComponents.popularity || 0).toFixed(2)} · награды ${Number(scoreComponents.awards || 0).toFixed(2)}</p>` : '';
   return `<article class="film-card">
     <h3>${escapeHTML(displayTitle)}</h3>
     ${originalTitleHTML}
@@ -173,7 +172,7 @@ function render() {
   });
   const grouped = new Map();
   for (const film of filtered) (grouped.get(film.year) || grouped.set(film.year, []).get(film.year)).push(film);
-  const yearsToShow = [...grouped.keys()].sort((a, b) => Number(a) - Number(b));
+  const yearsToShow = [...grouped.keys()].sort((a, b) => Number(b) - Number(a));
   list.innerHTML = yearsToShow.map(year => {
     const yearFilms = grouped.get(year).sort(compareFilms);
     return `<section class="year-band" aria-labelledby="year-${escapeHTML(year)}">
@@ -248,17 +247,6 @@ importanceSlider.addEventListener('input', () => {
 });
 importanceValue.addEventListener('change', () => {
   importanceSlider.value = String(clampNumber(Number(importanceValue.value), minImportance, maxImportance, minImportance));
-  syncImportanceRange();
-  render();
-});
-document.querySelector('#all-years').addEventListener('click', () => {
-  fromYear.value = fromYear.min;
-  toYear.value = toYear.max;
-  syncYearRange();
-  render();
-});
-document.querySelector('#all-importance').addEventListener('click', () => {
-  importanceSlider.value = String(minImportance);
   syncImportanceRange();
   render();
 });
