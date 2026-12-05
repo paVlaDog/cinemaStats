@@ -97,8 +97,8 @@ def export(
     with input_path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         required = {"imdb_id", "title", "original_title", "year", "genres", "imdb_rating", "imdb_votes",
-                    "rating_multiplier", "popularity_log4", "popularity_age_bonus", "non_us_bonus", "tiff_bonus",
-                    "award_bonus", "importance", "awards_json"}
+                    "award_multiplier", "oscar_award_base", "oscar_award_bonus", "popularity_log4",
+                    "popularity_age_bonus", "non_us_bonus", "tiff_bonus", "award_bonus", "importance", "awards_json"}
         if not required.issubset(reader.fieldnames or []):
             raise ValueError(f"{input_path} must contain columns {sorted(required)}")
         for row in reader:
@@ -127,11 +127,13 @@ def export(
                 "importance": importance,
                 "score_components": {
                     "rating": rating,
-                    "rating_multiplier": float(row["rating_multiplier"]),
                     "popularity": float(row["popularity_log4"]) + float(row["popularity_age_bonus"]) + float(row["non_us_bonus"]),
                     "popularity_log4": float(row["popularity_log4"]),
                     "popularity_age_bonus": float(row["popularity_age_bonus"]),
                     "non_us_bonus": float(row["non_us_bonus"]),
+                    "award_multiplier": float(row["award_multiplier"]),
+                    "oscar_award_base": float(row["oscar_award_base"]),
+                    "oscar_awards": float(row["oscar_award_bonus"]),
                     "awards": float(row["award_bonus"]),
                     "tiff_bonus": float(row["tiff_bonus"]),
                 },

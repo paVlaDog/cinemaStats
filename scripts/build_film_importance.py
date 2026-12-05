@@ -43,7 +43,7 @@ TIFF_SOURCE_URL = "https://www.tiff08.ca/essential/about/essential100/"
 TIFF_BASE_BONUS = 0.5
 DECADE_BONUS_STEP = 0.1
 NON_US_PRODUCTION_BONUS = 0.5
-SCORE_FORMULA = "imdb_rating*rating_multiplier + log4(imdb_votes) + popularity_age_bonus + non_us_bonus + oscar_bonus + tiff_bonus_v10"
+SCORE_FORMULA = "imdb_rating + log4(imdb_votes) + popularity_age_bonus + non_us_bonus + oscar_award_base*award_year_multiplier + tiff_era_bonus_v11"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -246,8 +246,8 @@ def popularity_age_bonus(year: int) -> float:
     return (math.floor((1990 - year) / 10) + 1) * DECADE_BONUS_STEP
 
 
-def rating_year_multiplier(year: int, is_tiff: bool) -> float:
-    if is_tiff or year >= 2001:
+def award_year_multiplier(year: int) -> float:
+    if year >= 2001:
         return 1.0
     decades_before_2001 = (2001 - year + 9) // 10
     return max(0.0, round(1.0 - decades_before_2001 * 0.1, 10))
@@ -321,22 +321,25 @@ def main() -> None:
         year = int(film["year"])
         popularity = popularity_log4(film["imdb_votes"])
         best_picture_bonus, category_award_bonus, tiff_bonus = calculate_award_bonuses(film["awards"], year)
-        is_tiff = tiff_bonus > 0
-        rating_multiplier = rating_year_multiplier(year, is_tiff)
+        award_multiplier = award_year_multiplier(year)
         age_bonus = popularity_age_bonus(year)
         non_us_bonus = non_us_production_bonus(tmdb_countries.get(film["imdb_id"], []))
         popularity_total = popularity + age_bonus + non_us_bonus
-        award_bonus = best_picture_bonus + category_award_bonus + tiff_bonus
+        oscar_award_base = best_picture_bonus + category_award_bonus
+        oscar_award_bonus = oscar_award_base * award_multiplier
+        award_bonus = oscar_award_bonus + tiff_bonus
         film.update({
             "popularity_log4": popularity,
             "popularity_age_bonus": age_bonus,
             "non_us_bonus": non_us_bonus,
-            "rating_multiplier": rating_multiplier,
+            "award_multiplier": award_multiplier,
+            "oscar_award_base": oscar_award_base,
+            "oscar_award_bonus": oscar_award_bonus,
             "tiff_bonus": tiff_bonus,
             "best_picture_bonus": best_picture_bonus,
             "category_award_bonus": category_award_bonus,
             "award_bonus": award_bonus,
-            "importance": film["imdb_rating"] * rating_multiplier + popularity_total + award_bonus,
+            "importance": film["imdb_rating"] + popularity_total + award_bonus,
             "awards_json": json.dumps(film.pop("awards"), ensure_ascii=False, separators=(",", ":")),
             "cast": "|".join(film["cast"]),
             "formula": SCORE_FORMULA,
@@ -349,7 +352,8 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fields = [
         "imdb_id", "title", "original_title", "year", "title_type", "genres", "director", "cast",
-        "imdb_rating", "imdb_votes", "imdb_snapshot", "rating_multiplier", "popularity_log4",
+        "imdb_rating", "imdb_votes", "imdb_snapshot", "award_multiplier", "oscar_award_base",
+        "oscar_award_bonus", "popularity_log4",
         "popularity_age_bonus", "non_us_bonus", "best_picture_bonus", "category_award_bonus",
         "tiff_bonus", "award_bonus", "award_wins", "award_nominations", "importance",
         "formula", "source_scope", "awards_json",

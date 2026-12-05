@@ -20,7 +20,7 @@ from build_film_importance import (
     popularity_log4,
     read_tmdb_country_cache,
     read_tiff_records,
-    rating_year_multiplier,
+    award_year_multiplier,
     tiff_award_entry,
 )
 
@@ -38,9 +38,9 @@ def recalculate(path: Path, tiff_path: Path, tmdb_path: Path) -> tuple[int, int]
         required = {"imdb_id", "title", "imdb_rating", "imdb_votes", "awards_json"}
         if not required.issubset(fields):
             raise ValueError(f"{path} must contain columns {sorted(required)}")
-        obsolete_fields = {"rating_coefficient", "rating_coefficient_weight", "popularity_coefficient", "popularity_weight", "popularity_log2"}
+        obsolete_fields = {"rating_coefficient", "rating_coefficient_weight", "popularity_coefficient", "popularity_weight", "popularity_log2", "rating_multiplier"}
         fields = [field for field in fields if field not in obsolete_fields]
-        for field in ("rating_multiplier", "popularity_log4", "popularity_age_bonus", "non_us_bonus", "tiff_bonus"):
+        for field in ("award_multiplier", "oscar_award_base", "oscar_award_bonus", "popularity_log4", "popularity_age_bonus", "non_us_bonus", "tiff_bonus"):
             if field not in fields:
                 fields.insert(fields.index("imdb_votes") + 1, field)
         rows = list(reader)
@@ -54,13 +54,17 @@ def recalculate(path: Path, tiff_path: Path, tmdb_path: Path) -> tuple[int, int]
             tiff_matches += 1
         year = int(row["year"])
         best_picture_bonus, category_award_bonus, tiff_bonus = calculate_award_bonuses(awards, year)
-        rating_multiplier = rating_year_multiplier(year, tiff_bonus > 0)
+        award_multiplier = award_year_multiplier(year)
         popularity = popularity_log4(int(row["imdb_votes"]))
         age_bonus = popularity_age_bonus(year)
         non_us_bonus = non_us_production_bonus(tmdb_countries.get(row["imdb_id"], []))
-        award_bonus = best_picture_bonus + category_award_bonus + tiff_bonus
+        oscar_award_base = best_picture_bonus + category_award_bonus
+        oscar_award_bonus = oscar_award_base * award_multiplier
+        award_bonus = oscar_award_bonus + tiff_bonus
         row.update({
-            "rating_multiplier": repr(rating_multiplier),
+            "award_multiplier": repr(award_multiplier),
+            "oscar_award_base": repr(oscar_award_base),
+            "oscar_award_bonus": repr(oscar_award_bonus),
             "popularity_log4": repr(popularity),
             "popularity_age_bonus": repr(age_bonus),
             "non_us_bonus": repr(non_us_bonus),
@@ -70,7 +74,7 @@ def recalculate(path: Path, tiff_path: Path, tmdb_path: Path) -> tuple[int, int]
             "award_bonus": repr(award_bonus),
             "award_wins": str(sum(award.get("result") == "winner" for award in awards)),
             "award_nominations": str(sum(award.get("result") == "nominee" for award in awards)),
-            "importance": repr(float(row["imdb_rating"]) * rating_multiplier + popularity + age_bonus + non_us_bonus + award_bonus),
+            "importance": repr(float(row["imdb_rating"]) + popularity + age_bonus + non_us_bonus + award_bonus),
             "formula": SCORE_FORMULA,
         })
 

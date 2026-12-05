@@ -144,7 +144,8 @@ function renderCard(film) {
     : '';
   const importance = Number.isFinite(Number(film.importance)) ? Number(film.importance).toFixed(2) : '—';
   const scoreComponents = film.score_components;
-  const scoreParts = scoreComponents ? `<p class="score-breakdown">IMDb ${Number(scoreComponents.rating || 0).toFixed(1)}${Number(scoreComponents.rating_multiplier ?? 1) < 1 ? ` ×${Number(scoreComponents.rating_multiplier).toLocaleString('ru-RU')}` : ''} · популярность ${Number(scoreComponents.popularity || 0).toFixed(2)} · награды ${Number(scoreComponents.awards || 0).toFixed(2)}</p>` : '';
+  const awardDetails = scoreComponents ? `Оскар: ${Number(scoreComponents.oscar_award_base || 0).toFixed(2)} × ${Number(scoreComponents.award_multiplier ?? 1).toLocaleString('ru-RU')}; TIFF: ${Number(scoreComponents.tiff_bonus || 0).toFixed(2)}` : '';
+  const scoreParts = scoreComponents ? `<p class="score-breakdown" title="${escapeHTML(awardDetails)}">IMDb ${Number(scoreComponents.rating || 0).toFixed(1)} · популярность ${Number(scoreComponents.popularity || 0).toFixed(2)} · награды ${Number(scoreComponents.awards || 0).toFixed(2)}</p>` : '';
   return `<article class="film-card">
     <h3>${escapeHTML(displayTitle)}</h3>
     ${originalTitleHTML}
