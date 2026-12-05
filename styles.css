@@ -52,3 +52,6 @@ footer{border-top:1px solid var(--line);border-bottom:0;color:var(--muted);font-
 /* Keep every card at its intended width, including its non-wrapping content. */
 .film-grid{grid-template-columns:repeat(auto-fill,minmax(0,330px));justify-content:start}.film-card{min-width:0;width:100%;max-width:330px}.film-card-head,.credits,.credits>div,.cast-list,.awards-block,.awards{min-width:0;max-width:100%}.cast-name,.award-chip span{max-width:100%;white-space:normal;overflow-wrap:anywhere}.cast-list:not(.expanded) .cast-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}.film-rail .film-card{width:min(330px,82vw)}
 @media(max-width:650px){.film-grid{grid-template-columns:repeat(auto-fill,minmax(0,min(300px,100%)))}.film-rail .film-card{width:min(300px,84vw)}}
+
+/* Keep punctuation with the preceding name when a list wraps. */
+.cast-name:not(:first-child)::before{content:none}.cast-name:not(:last-of-type)::after{content:","}.cast-name{margin-right:3px}.film-card{padding-bottom:10px}
