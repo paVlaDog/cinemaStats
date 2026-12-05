@@ -133,7 +133,7 @@ function renderAwards(awards = []) {
     const style = selected ? 'award-tiff' : winner ? 'award-winner' : 'award-nomination';
     const label = `${status}: ${category}`;
     return `<li class="award-chip ${style}" title="${escapeHTML(label)}"><span aria-label="${escapeHTML(label)}">${escapeHTML(category)}</span></li>`;
-  }).join('')}<li class="more-item" hidden><button type="button" class="more-button" data-reveal="awards" aria-label="Показать все награды">…</button></li></ul></div>`;
+  }).join('')}<li class="more-item" hidden><button type="button" class="more-button" data-reveal="awards" aria-label="Показать все награды">...</button></li></ul></div>`;
 }
 
 function renderCard(film) {
