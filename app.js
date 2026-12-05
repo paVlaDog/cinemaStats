@@ -279,5 +279,3 @@ sortSelect.addEventListener('change', () => {
 render();
 syncYearRange();
 syncImportanceRange();
-const snapshot = films.find(film => film.imdb_snapshot)?.imdb_snapshot;
-document.querySelector('#snapshot-date').textContent = snapshot || 'дата не указана';
