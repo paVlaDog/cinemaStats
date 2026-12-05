@@ -173,10 +173,9 @@ function fitCast(card) {
   names.forEach(name => { name.hidden = false; });
   more.hidden = true;
   if (box.classList.contains('expanded') || !names.length) return;
-  const firstLine = names[0].offsetTop;
-  if (names.every(name => name.offsetTop === firstLine)) return;
+  if (box.scrollWidth <= box.clientWidth) return;
   more.hidden = false;
-  while (names.some(name => !name.hidden && name.offsetTop !== firstLine) || more.offsetTop !== firstLine) {
+  while (box.scrollWidth > box.clientWidth) {
     const last = names.findLast(name => !name.hidden);
     if (!last) break;
     last.hidden = true;

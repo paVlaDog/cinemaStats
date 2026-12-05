@@ -46,3 +46,5 @@ footer{border-top:1px solid var(--line);border-bottom:0;color:var(--muted);font-
 @media(max-width:650px){.film-card{min-height:0}}
 
 .cast-list:not(.expanded){overflow:visible;white-space:normal;text-overflow:clip}.cast-name{display:inline-block;white-space:nowrap}.cast-name:not(:first-child)::before{content:", ";white-space:pre}.cast-name[hidden],.award-chip[hidden],.more-item[hidden],.more-button[hidden]{display:none}.cast-more{margin-left:4px}.more-button{border:0;background:none;color:var(--lime);font:600 16px 'DM Sans',sans-serif;line-height:1;cursor:pointer;padding:0 4px}.more-button:focus-visible{outline:1px solid var(--lime)}.awards{max-height:none;overflow:visible;align-items:center}.more-item{list-style:none}
+
+.film-rail,.film-grid{align-items:stretch}.rating{margin-top:auto}.cast-list:not(.expanded){white-space:nowrap;overflow:hidden}.awards{align-items:flex-start}
