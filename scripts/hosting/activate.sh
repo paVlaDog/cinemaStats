@@ -2,6 +2,7 @@
 set -euo pipefail
 base=/srv/www/cinemaStats
 staging=/home/claude/cinemastats-deploy
+cd "$staging"
 if [[ ! -w "$base/releases" ]]; then
     echo "Initial setup required: sudo bash $staging/setup.sh"
     exit 2

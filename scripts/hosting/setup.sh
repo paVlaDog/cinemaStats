@@ -7,8 +7,10 @@ fi
 staging=/home/claude/cinemastats-deploy
 test -s "$staging/site.tar"
 test -s "$staging/nginx.conf"
-apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
+if ! command -v nginx >/dev/null; then
+    apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
+fi
 install -d -o claude -g claude -m 755 /srv/www/cinemaStats /srv/www/cinemaStats/releases
 runuser -u claude -- bash "$staging/activate.sh"
 install -m 644 "$staging/nginx.conf" /etc/nginx/sites-available/cinemaStats
