@@ -92,6 +92,7 @@ def export(
     title_cache_path: Path | None = DEFAULT_TITLE_CACHE,
     title_overrides_path: Path | None = DEFAULT_TITLE_OVERRIDES,
     preserve_imdb_ids: set[str] | None = None,
+    min_importance: float | None = None,
 ) -> int:
     tmdb_cache: dict[str, dict[str, Any]] = {}
     if tmdb_cache_path and tmdb_cache_path.is_file():
@@ -102,6 +103,7 @@ def export(
     title_overrides = load_title_overrides(title_overrides_path)
     by_year: dict[int, list[dict[str, Any]]] = defaultdict(list)
     exported_ids: set[str] = set()
+    below_threshold_ids: set[str] = set()
     with input_path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         required = {"imdb_id", "title", "original_title", "year", "genres", "imdb_rating", "imdb_votes",
@@ -120,6 +122,9 @@ def export(
                 votes = int(row["imdb_votes"])
                 importance = float(row["importance"])
             except (TypeError, ValueError):
+                continue
+            if min_importance is not None and importance < min_importance:
+                below_threshold_ids.add(row["imdb_id"])
                 continue
             film = {
                 "title": row["title"],
@@ -169,7 +174,7 @@ def export(
             by_year[year].append(film)
 
     if preserve_imdb_ids is not None:
-        missing_ids = preserve_imdb_ids - exported_ids
+        missing_ids = preserve_imdb_ids - exported_ids - below_threshold_ids
         if missing_ids:
             sample = ", ".join(sorted(missing_ids)[:5])
             raise ValueError(f"Cannot preserve catalog: {len(missing_ids)} existing IMDb IDs are missing from {input_path}: {sample}")
@@ -196,6 +201,7 @@ def main() -> None:
     parser.add_argument("--per-year", type=int, default=MAX_PER_YEAR, help="Maximum exported films per year")
     parser.add_argument("--preserve-existing-catalog", action="store_true", help="Keep the current data.js IMDb ID selection instead of choosing a new top list")
     parser.add_argument("--include-csv", type=Path, help="Add IMDb IDs from a local review CSV and preserve every current catalog film")
+    parser.add_argument("--min-importance", type=float, help="Exclude films below this importance threshold")
     args = parser.parse_args()
     if args.per_year < 1:
         raise ValueError("--per-year must be at least 1")
@@ -204,7 +210,7 @@ def main() -> None:
     preserve_ids = load_existing_catalog_ids(args.output) if args.preserve_existing_catalog or args.include_csv else None
     if args.include_csv:
         preserve_ids.update(load_include_ids(args.include_csv))
-    count = export(args.input, args.output, args.per_year, args.tmdb_cache, args.title_cache, args.title_overrides, preserve_ids)
+    count = export(args.input, args.output, args.per_year, args.tmdb_cache, args.title_cache, args.title_overrides, preserve_ids, args.min_importance)
     if args.include_csv:
         selection = f"current catalog plus IMDb IDs from {args.include_csv}"
     else:
