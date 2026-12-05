@@ -3,6 +3,10 @@ const list = document.querySelector('#film-list');
 const groupToggle = document.querySelector('#group-toggle');
 let ungrouped = false;
 const filterPanel = document.querySelector('.advanced-filters-panel');
+const advancedFilters = filterPanel.closest('details');
+document.addEventListener('click', event => {
+  if (advancedFilters.open && !advancedFilters.contains(event.target)) advancedFilters.open = false;
+}, true);
 const sortSelect = document.querySelector('#sort-by');
 const fromYear = document.querySelector('#year-from');
 const toYear = document.querySelector('#year-to');
