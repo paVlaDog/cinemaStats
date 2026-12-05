@@ -125,18 +125,15 @@ genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre
 
 function renderAwards(awards = []) {
   if (!awards.length) return '';
-  return `<ul class="awards">${[...awards].sort(compareAwards).map(award => {
+  return `<div class="awards-block"><button type="button" class="reveal-button" data-reveal="awards" aria-expanded="false">Награды</button><ul class="awards">${[...awards].sort(compareAwards).map(award => {
     const winner = award.result === 'winner';
     const selected = award.result === 'selected';
     const category = awardCategoryLabel(award.category);
     const status = winner ? 'Победа' : selected ? 'В списке' : 'Номинация';
     const style = selected ? 'award-tiff' : winner ? 'award-winner' : 'award-nomination';
     const label = `${status}: ${category}`;
-    const content = award.source_url
-      ? `<a href="${escapeHTML(award.source_url)}" target="_blank" rel="noreferrer" aria-label="${escapeHTML(label)}">${escapeHTML(category)}</a>`
-      : `<span aria-label="${escapeHTML(label)}">${escapeHTML(category)}</span>`;
-    return `<li class="award-chip ${style}" title="${escapeHTML(label)}">${content}</li>`;
-  }).join('')}</ul>`;
+    return `<li class="award-chip ${style}" title="${escapeHTML(label)}"><span aria-label="${escapeHTML(label)}">${escapeHTML(category)}</span></li>`;
+  }).join('')}</ul></div>`;
 }
 
 function renderCard(film) {
@@ -159,14 +156,33 @@ function renderCard(film) {
     <dl class="credits">
       ${film.genres?.length ? `<div><dt>Жанры</dt><dd>${film.genres.map(genre => escapeHTML(genreLabel(genre))).join(', ')}</dd></div>` : ''}
       ${film.director ? `<div><dt>Режиссёр</dt><dd>${escapeHTML(film.director)}</dd></div>` : ''}
-      ${film.cast?.length ? `<div><dt>В ролях</dt><dd>${film.cast.map(escapeHTML).join(', ')}</dd></div>` : ''}
+      ${film.cast?.length ? `<div class="cast-block"><dt><button type="button" class="reveal-button" data-reveal="cast" aria-expanded="false">В ролях</button></dt><dd class="cast-list">${film.cast.map(escapeHTML).join(', ')}</dd></div>` : ''}
       ${Number(film.revenue_usd) > 0 ? `<div><dt>Сборы · TMDb</dt><dd>${escapeHTML(formatUSD(Number(film.revenue_usd)))}</dd></div>` : ''}
     </dl>
     ${renderAwards(film.awards)}
     ${film.imdb_rating != null || film.imdb_votes != null ? `<div class="rating"><strong>${film.imdb_rating == null ? '—' : Number(film.imdb_rating).toFixed(1)}</strong><span>IMDb</span><small>${film.imdb_votes == null ? 'число голосов неизвестно' : `${formatNumber(film.imdb_votes)} оценок`}</small></div>` : ''}
-    <details class="importance"><summary><span>КУЛЬТОВОСТЬ</span><strong>${importance}</strong></summary>${scoreParts || '<p class="score-breakdown">Нет данных о составляющих.</p>'}</details>
+    <div class="importance"><div class="importance-head"><button type="button" class="reveal-button" data-reveal="score" aria-expanded="false">Культовость</button><strong>${importance}</strong></div><div class="score-content" hidden>${scoreParts || '<p class="score-breakdown">Нет данных о составляющих.</p>'}</div></div>
   </article>`;
 }
+
+list.addEventListener('click', event => {
+  const button = event.target.closest('button[data-reveal]');
+  if (!button) return;
+  const card = button.closest('.film-card');
+  const container = card.parentElement;
+  const type = button.dataset.reveal;
+  const expanded = button.getAttribute('aria-expanded') !== 'true';
+  const top = card.offsetTop;
+  const cards = [...container.children].filter(item => item.classList.contains('film-card') && (container.classList.contains('film-rail') || item.offsetTop === top));
+  for (const item of cards) {
+    const control = item.querySelector(`button[data-reveal="${type}"]`);
+    if (!control) continue;
+    control.setAttribute('aria-expanded', String(expanded));
+    if (type === 'cast') item.querySelector('.cast-list').classList.toggle('expanded', expanded);
+    if (type === 'awards') item.querySelector('.awards').classList.toggle('expanded', expanded);
+    if (type === 'score') item.querySelector('.score-content').hidden = !expanded;
+  }
+});
 
 list.addEventListener('error', event => {
   const image = event.target;

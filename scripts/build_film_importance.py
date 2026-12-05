@@ -144,7 +144,8 @@ def read_people(paths: tuple[Path, Path, Path], films: dict[str, dict[str, Any]]
         # Documentaries often credit participants as "self" instead of actor/actress.
         # Use those names only when the title has no conventional cast credits.
         credits = film["cast"] or film.get("self_cast", [])
-        film["cast"] = [names[person] for _, person in sorted(credits) if person in names][:8]
+        person_ids = list(dict.fromkeys(person for _, person in sorted(credits) if person in names))
+        film["cast"] = [names[person] for person in person_ids[:8]]
 
 
 def add_oscar_records(path: Path, films: dict[str, dict[str, Any]]) -> int:

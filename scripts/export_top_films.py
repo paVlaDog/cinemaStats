@@ -22,6 +22,7 @@ DEFAULT_INPUT = ROOT / "data/local/film_importance.csv"
 DEFAULT_OUTPUT = ROOT / "data.js"
 DEFAULT_TMDB_CACHE = ROOT / "data/local/tmdb_metadata.json"
 DEFAULT_TITLE_CACHE = ROOT / "data/local/tmdb_titles_ru.json"
+DEFAULT_CAST_UPDATES = ROOT / "data/local/cast_updates.json"
 DEFAULT_TITLE_OVERRIDES = ROOT / "data/title_overrides_ru.json"
 MAX_PER_YEAR = 20
 
@@ -94,6 +95,7 @@ def export(
     preserve_imdb_ids: set[str] | None = None,
     min_importance: float | None = None,
 ) -> int:
+    cast_updates = json.loads(DEFAULT_CAST_UPDATES.read_text(encoding="utf-8")) if DEFAULT_CAST_UPDATES.is_file() else {}
     tmdb_cache: dict[str, dict[str, Any]] = {}
     if tmdb_cache_path and tmdb_cache_path.is_file():
         tmdb_cache = json.loads(tmdb_cache_path.read_text(encoding="utf-8"))
@@ -126,13 +128,16 @@ def export(
             if min_importance is not None and importance < min_importance:
                 below_threshold_ids.add(row["imdb_id"])
                 continue
+            cast = [person for person in row.get("cast", "").split("|") if person]
+            if len(cast) != len(set(cast)):
+                cast = cast_updates.get(row["imdb_id"], list(dict.fromkeys(cast)))
             film = {
                 "title": row["title"],
                 "original_title": row["original_title"],
                 "year": year,
                 "genres": [genre for genre in row["genres"].split("|") if genre],
                 "director": row.get("director", ""),
-                "cast": [person for person in row.get("cast", "").split("|") if person],
+                "cast": cast,
                 "imdb_id": row["imdb_id"],
                 "imdb_rating": rating,
                 "imdb_votes": votes,
