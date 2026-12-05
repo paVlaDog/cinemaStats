@@ -195,7 +195,6 @@ function render() {
       <div class="film-rail" tabindex="0" aria-label="Фильмы ${escapeHTML(year)}, прокручивайте по горизонтали">${yearFilms.map(renderCard).join('')}</div>
     </section>`;
   }).join('') || `<p class="empty">${films.length ? 'По выбранным условиям фильтров фильмов нет.' : 'Публичный каталог пока не загружен. Сначала выберем источник данных, условия которого разрешают публикацию на сайте.'}</p>`;
-  document.querySelector('#film-count').textContent = String(filtered.length).padStart(2, '0');
 }
 
 function syncYearRange(changedControl) {
