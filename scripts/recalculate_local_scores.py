@@ -57,7 +57,7 @@ def recalculate(path: Path, tiff_path: Path, tmdb_path: Path) -> tuple[int, int]
         award_multiplier = award_year_multiplier(year)
         popularity = popularity_log4(int(row["imdb_votes"]))
         age_bonus = popularity_age_bonus(year)
-        non_us_bonus = non_us_production_bonus(tmdb_countries.get(row["imdb_id"], []))
+        non_us_bonus = non_us_production_bonus(tmdb_countries.get(row["imdb_id"], []), year)
         oscar_award_base = best_picture_bonus + category_award_bonus
         oscar_award_bonus = oscar_award_base * award_multiplier
         award_bonus = oscar_award_bonus + tiff_bonus

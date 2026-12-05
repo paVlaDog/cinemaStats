@@ -42,8 +42,9 @@ TIFF_AWARD_CATEGORY = "TIFF TOP 100"
 TIFF_SOURCE_URL = "https://www.tiff08.ca/essential/about/essential100/"
 TIFF_BASE_BONUS = 0.5
 DECADE_BONUS_STEP = 0.1
-NON_US_PRODUCTION_BONUS = 0.5
-SCORE_FORMULA = "imdb_rating + log4(imdb_votes) + popularity_age_bonus + non_us_bonus + oscar_award_base*award_year_multiplier + tiff_era_bonus_v11"
+PRE_2000_NON_US_PRODUCTION_BONUS = 0.5
+MODERN_NON_US_PRODUCTION_BONUS = 0.3
+SCORE_FORMULA = "imdb_rating + log4(imdb_votes) + popularity_age_bonus + non_us_bonus_by_year + oscar_award_base*award_year_multiplier + tiff_era_bonus_v12"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -259,7 +260,7 @@ def tiff_era_bonus(year: int) -> float:
     return TIFF_BASE_BONUS + (1 + math.floor((2000 - year) / 10)) * DECADE_BONUS_STEP
 
 
-def non_us_production_bonus(countries: list[dict[str, Any]]) -> float:
+def non_us_production_bonus(countries: list[dict[str, Any]], year: int) -> float:
     if not countries:
         return 0.0
     has_us = any(
@@ -267,7 +268,9 @@ def non_us_production_bonus(countries: list[dict[str, Any]]) -> float:
         or str(country.get("name") or "").casefold() in {"united states", "united states of america"}
         for country in countries
     )
-    return 0.0 if has_us else NON_US_PRODUCTION_BONUS
+    if has_us:
+        return 0.0
+    return MODERN_NON_US_PRODUCTION_BONUS if year >= 2000 else PRE_2000_NON_US_PRODUCTION_BONUS
 
 
 def calculate_award_bonuses(awards: list[dict[str, Any]], year: int) -> tuple[float, float, float]:
@@ -323,7 +326,7 @@ def main() -> None:
         best_picture_bonus, category_award_bonus, tiff_bonus = calculate_award_bonuses(film["awards"], year)
         award_multiplier = award_year_multiplier(year)
         age_bonus = popularity_age_bonus(year)
-        non_us_bonus = non_us_production_bonus(tmdb_countries.get(film["imdb_id"], []))
+        non_us_bonus = non_us_production_bonus(tmdb_countries.get(film["imdb_id"], []), year)
         popularity_total = popularity + age_bonus + non_us_bonus
         oscar_award_base = best_picture_bonus + category_award_bonus
         oscar_award_bonus = oscar_award_base * award_multiplier
