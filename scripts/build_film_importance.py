@@ -40,7 +40,7 @@ CATEGORY_NOMINATION_BONUS = 0.02
 TIFF_AWARD_CATEGORY = "TIFF TOP 100"
 TIFF_AWARD_BONUS = 1.2
 TIFF_SOURCE_URL = "https://www.tiff08.ca/essential/about/essential100/"
-SCORE_FORMULA = "imdb_rating + log2(imdb_votes) + oscar_tiff_award_bonus_v7"
+SCORE_FORMULA = "imdb_rating + log4(imdb_votes) + oscar_tiff_award_bonus_v8"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -223,8 +223,8 @@ def add_tiff_records(path: Path, films: dict[str, dict[str, Any]]) -> int:
     return matched
 
 
-def popularity_log2(votes: int) -> float:
-    return math.log2(votes)
+def popularity_log4(votes: int) -> float:
+    return math.log(votes, 4)
 
 
 def calculate_award_bonuses(awards: list[dict[str, Any]]) -> tuple[float, float]:
@@ -274,10 +274,10 @@ def main() -> None:
     matched_tiff = add_tiff_records(args.tiff, films)
 
     for film in films.values():
-        popularity = popularity_log2(film["imdb_votes"])
+        popularity = popularity_log4(film["imdb_votes"])
         award_bonus = film["best_picture_bonus"] + film["category_award_bonus"]
         film.update({
-            "popularity_log2": popularity,
+            "popularity_log4": popularity,
             "award_bonus": award_bonus,
             "importance": film["imdb_rating"] + popularity + award_bonus,
             "awards_json": json.dumps(film.pop("awards"), ensure_ascii=False, separators=(",", ":")),
@@ -292,7 +292,7 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fields = [
         "imdb_id", "title", "original_title", "year", "title_type", "genres", "director", "cast",
-        "imdb_rating", "imdb_votes", "imdb_snapshot", "popularity_log2", "best_picture_bonus",
+        "imdb_rating", "imdb_votes", "imdb_snapshot", "popularity_log4", "best_picture_bonus",
         "category_award_bonus", "award_bonus", "award_wins", "award_nominations", "importance",
         "formula", "source_scope", "awards_json",
     ]

@@ -14,7 +14,7 @@ from build_film_importance import (
     SCORE_FORMULA,
     TIFF_AWARD_CATEGORY,
     calculate_award_bonuses,
-    popularity_log2,
+    popularity_log4,
     read_tiff_records,
     tiff_award_entry,
 )
@@ -32,10 +32,10 @@ def recalculate(path: Path, tiff_path: Path) -> tuple[int, int]:
         required = {"imdb_id", "title", "imdb_rating", "imdb_votes", "awards_json"}
         if not required.issubset(fields):
             raise ValueError(f"{path} must contain columns {sorted(required)}")
-        obsolete_fields = {"rating_coefficient", "rating_coefficient_weight", "popularity_coefficient", "popularity_weight"}
+        obsolete_fields = {"rating_coefficient", "rating_coefficient_weight", "popularity_coefficient", "popularity_weight", "popularity_log2"}
         fields = [field for field in fields if field not in obsolete_fields]
-        if "popularity_log2" not in fields:
-            fields.insert(fields.index("imdb_votes") + 1, "popularity_log2")
+        if "popularity_log4" not in fields:
+            fields.insert(fields.index("imdb_votes") + 1, "popularity_log4")
         rows = list(reader)
 
     tiff_matches = 0
@@ -46,10 +46,10 @@ def recalculate(path: Path, tiff_path: Path) -> tuple[int, int]:
             row["awards_json"] = json.dumps(awards, ensure_ascii=False, separators=(",", ":"))
             tiff_matches += 1
         best_picture_bonus, category_award_bonus = calculate_award_bonuses(awards)
-        popularity = popularity_log2(int(row["imdb_votes"]))
+        popularity = popularity_log4(int(row["imdb_votes"]))
         award_bonus = best_picture_bonus + category_award_bonus
         row.update({
-            "popularity_log2": repr(popularity),
+            "popularity_log4": repr(popularity),
             "best_picture_bonus": repr(best_picture_bonus),
             "category_award_bonus": repr(category_award_bonus),
             "award_bonus": repr(award_bonus),

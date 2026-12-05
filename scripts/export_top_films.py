@@ -97,7 +97,7 @@ def export(
     with input_path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         required = {"imdb_id", "title", "original_title", "year", "genres", "imdb_rating", "imdb_votes",
-                    "popularity_log2",
+                    "popularity_log4",
                     "award_bonus", "importance", "awards_json"}
         if not required.issubset(reader.fieldnames or []):
             raise ValueError(f"{input_path} must contain columns {sorted(required)}")
@@ -127,7 +127,7 @@ def export(
                 "importance": importance,
                 "score_components": {
                     "rating": rating,
-                    "popularity": float(row["popularity_log2"]),
+                    "popularity": float(row["popularity_log4"]),
                     "awards": float(row["award_bonus"]),
                 },
                 "awards": parse_awards(row["awards_json"]),
