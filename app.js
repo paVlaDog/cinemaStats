@@ -139,7 +139,7 @@ function renderAwards(awards = []) {
   }).join('')}</ul>`;
 }
 
-function renderCard(film, showYear = false) {
+function renderCard(film) {
   const displayTitle = film.title_ru || film.title || 'Без названия';
   const rawPosterPath = typeof film.poster_path === 'string' ? film.poster_path : '';
   const posterPath = /^\/[a-zA-Z0-9._/-]+$/.test(rawPosterPath) && !rawPosterPath.includes('..') ? rawPosterPath : '';
@@ -154,18 +154,17 @@ function renderCard(film, showYear = false) {
   return `<article class="film-card">
     <div class="film-card-head">
       <img class="film-poster${posterPath ? '' : ' is-placeholder'}" src="${escapeHTML(posterUrl)}" alt="Постер фильма «${escapeHTML(displayTitle)}»" data-poster-source="${posterPath ? 'tmdb' : 'fallback'}" loading="lazy" decoding="async" width="78" height="117">
-      <div class="film-heading"><h3>${escapeHTML(displayTitle)}</h3>${showYear ? `<p class="film-year">${escapeHTML(film.year)}</p>` : ''}${originalTitleHTML}</div>
+      <div class="film-heading"><h3>${escapeHTML(displayTitle)}</h3><p class="film-year">${[film.year, ...(film.production_countries || []).map(countryLabel)].filter(Boolean).map(escapeHTML).join(', ')}</p>${originalTitleHTML}</div>
     </div>
     <dl class="credits">
       ${film.genres?.length ? `<div><dt>Жанры</dt><dd>${film.genres.map(genre => escapeHTML(genreLabel(genre))).join(', ')}</dd></div>` : ''}
       ${film.director ? `<div><dt>Режиссёр</dt><dd>${escapeHTML(film.director)}</dd></div>` : ''}
       ${film.cast?.length ? `<div><dt>В ролях</dt><dd>${film.cast.map(escapeHTML).join(', ')}</dd></div>` : ''}
-      ${film.production_countries?.length ? `<div><dt>Страны производства</dt><dd>${film.production_countries.map(country => escapeHTML(countryLabel(country))).join(', ')}</dd></div>` : ''}
       ${Number(film.revenue_usd) > 0 ? `<div><dt>Сборы · TMDb</dt><dd>${escapeHTML(formatUSD(Number(film.revenue_usd)))}</dd></div>` : ''}
     </dl>
     ${renderAwards(film.awards)}
     ${film.imdb_rating != null || film.imdb_votes != null ? `<div class="rating"><strong>${film.imdb_rating == null ? '—' : Number(film.imdb_rating).toFixed(1)}</strong><span>IMDb</span><small>${film.imdb_votes == null ? 'число голосов неизвестно' : `${formatNumber(film.imdb_votes)} оценок`}</small></div>` : ''}
-    <div class="importance"><span>ВАЖНОСТЬ</span><strong>${importance}</strong>${scoreParts}</div>
+    <details class="importance"><summary><span>КУЛЬТОВОСТЬ</span><strong>${importance}</strong></summary>${scoreParts || '<p class="score-breakdown">Нет данных о составляющих.</p>'}</details>
   </article>`;
 }
 
@@ -188,7 +187,7 @@ function render() {
       && (!activeGenre || (film.genres || []).includes(activeGenre));
   });
   if (ungrouped && filtered.length) {
-    list.innerHTML = `<div class="film-grid">${filtered.sort(compareFilms).map(film => renderCard(film, true)).join('')}</div>`;
+    list.innerHTML = `<div class="film-grid">${filtered.sort(compareFilms).map(film => renderCard(film)).join('')}</div>`;
     return;
   }
   const grouped = new Map();
