@@ -16,4 +16,4 @@ find "$release" -type d -exec chmod 755 {} +
 find "$release" -type f -exec chmod 644 {} +
 ln -s "$release" "$base/current-next"
 mv -Tf "$base/current-next" "$base/current"
-echo "Published: http://38.180.106.23/cinemaStats/"
+echo "Release activated: $release"

@@ -9,7 +9,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare server staging directory' }
     & scp $archive 'neu-vps:/home/claude/cinemastats-deploy/site.tar'
     if ($LASTEXITCODE -ne 0) { throw 'Cannot upload public site files' }
-    & scp (Join-Path $PSScriptRoot 'hosting/setup.sh') (Join-Path $PSScriptRoot 'hosting/activate.sh') (Join-Path $PSScriptRoot 'hosting/nginx.conf') 'neu-vps:/home/claude/cinemastats-deploy/'
+    & scp (Join-Path $PSScriptRoot 'hosting/setup.sh') (Join-Path $PSScriptRoot 'hosting/activate.sh') (Join-Path $PSScriptRoot 'hosting/setup_https.sh') (Join-Path $PSScriptRoot 'hosting/nginx.conf') (Join-Path $PSScriptRoot 'hosting/nginx-https.conf') 'neu-vps:/home/claude/cinemastats-deploy/'
     if ($LASTEXITCODE -ne 0) { throw 'Cannot upload hosting configuration' }
     & ssh -o BatchMode=yes neu-vps 'bash /home/claude/cinemastats-deploy/activate.sh'
     if ($LASTEXITCODE -eq 2) { Write-Output 'Files uploaded. An administrator must run the displayed setup command once.' }

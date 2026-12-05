@@ -13,7 +13,11 @@ if ! command -v nginx >/dev/null; then
 fi
 install -d -o claude -g claude -m 755 /srv/www/cinemaStats /srv/www/cinemaStats/releases
 runuser -u claude -- bash "$staging/activate.sh"
-install -m 644 "$staging/nginx.conf" /etc/nginx/sites-available/cinemaStats
+config=nginx.conf
+if [[ -s /etc/letsencrypt/live/cinemastats-ip/fullchain.pem ]]; then
+    config=nginx-https.conf
+fi
+install -m 644 "$staging/$config" /etc/nginx/sites-available/cinemaStats
 ln -sfn /etc/nginx/sites-available/cinemaStats /etc/nginx/sites-enabled/cinemaStats
 nginx -t
 systemctl enable --now nginx
@@ -21,4 +25,4 @@ systemctl reload nginx
 if command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then
     ufw allow 80/tcp
 fi
-echo "Setup complete. Test: http://38.180.106.23/cinemaStats/"
+echo "Setup complete. Active configuration: $config"
