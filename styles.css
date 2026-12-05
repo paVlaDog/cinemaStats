@@ -55,3 +55,6 @@ footer{border-top:1px solid var(--line);border-bottom:0;color:var(--muted);font-
 
 /* Keep punctuation with the preceding name when a list wraps. */
 .cast-name:not(:first-child)::before{content:none}.cast-name:not(:last-of-type)::after{content:","}.cast-name{margin-right:3px}.film-card{padding-bottom:10px}
+
+/* Match the expansion control to the text it continues. */
+.more-button{color:inherit;font:inherit;line-height:inherit;padding:0;vertical-align:baseline}.cast-more{margin-left:0;color:#d0d4cc}.more-item{margin-left:-3px;color:var(--award-silver);font:10px/1.3 'DM Sans',Arial,sans-serif}.more-item .more-button{padding:5px 0}.more-button:hover{text-decoration:underline}
