@@ -62,3 +62,5 @@ footer{border-top:1px solid var(--line);border-bottom:0;color:var(--muted);font-
 .more-item .more-button{font-size:14px;letter-spacing:1px;line-height:13px}
 
 .more-item .more-button{display:inline-flex;align-items:center;width:22px;height:23px;padding:0 2px;font-size:0;letter-spacing:normal}.more-item .more-button::before{content:"";display:block;width:4px;height:4px;border-radius:50%;background:currentColor;box-shadow:7px 0 currentColor,14px 0 currentColor}
+
+.catalog-toolbar>.range-filter{grid-template-columns:minmax(0,1fr)}.range-values .filter-label{white-space:nowrap}
