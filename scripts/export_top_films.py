@@ -157,6 +157,7 @@ def export(
             film["production_countries"] = tmdb.get("production_countries", [])
             film["revenue_usd"] = tmdb.get("revenue_usd")
             film["tmdb_id"] = tmdb.get("tmdb_id")
+            film["poster_path"] = tmdb.get("poster_path")
             localized = title_cache.get(row["imdb_id"], {})
             manual = get_manual_title(row["title"], row["original_title"], row.get("director", ""), year, title_overrides)
             if manual:

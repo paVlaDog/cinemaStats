@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" role="img" aria-labelledby="title">
+  <title id="title">Постер не найден</title>
+  <defs>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d241b"/>
+      <stop offset="1" stop-color="#101210"/>
+    </linearGradient>
+    <pattern id="grain" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="4" r=".8" fill="#c6f36b" opacity=".15"/>
+      <circle cx="14" cy="13" r=".6" fill="#f0f1eb" opacity=".1"/>
+    </pattern>
+  </defs>
+  <rect width="300" height="450" fill="url(#shade)"/>
+  <rect width="300" height="450" fill="url(#grain)"/>
+  <g fill="#303530">
+    <rect x="18" y="22" width="13" height="28" rx="3"/><rect x="18" y="68" width="13" height="28" rx="3"/>
+    <rect x="18" y="114" width="13" height="28" rx="3"/><rect x="18" y="160" width="13" height="28" rx="3"/>
+    <rect x="18" y="206" width="13" height="28" rx="3"/><rect x="18" y="252" width="13" height="28" rx="3"/>
+    <rect x="18" y="298" width="13" height="28" rx="3"/><rect x="18" y="344" width="13" height="28" rx="3"/>
+    <rect x="18" y="390" width="13" height="28" rx="3"/>
+    <rect x="269" y="22" width="13" height="28" rx="3"/><rect x="269" y="68" width="13" height="28" rx="3"/>
+    <rect x="269" y="114" width="13" height="28" rx="3"/><rect x="269" y="160" width="13" height="28" rx="3"/>
+    <rect x="269" y="206" width="13" height="28" rx="3"/><rect x="269" y="252" width="13" height="28" rx="3"/>
+    <rect x="269" y="298" width="13" height="28" rx="3"/><rect x="269" y="344" width="13" height="28" rx="3"/>
+    <rect x="269" y="390" width="13" height="28" rx="3"/>
+  </g>
+  <circle cx="150" cy="190" r="54" fill="#c6f36b"/>
+  <text x="150" y="210" text-anchor="middle" fill="#151811" font-family="Georgia,serif" font-size="62" font-weight="bold">C</text>
+  <path d="M94 285h112" stroke="#c6f36b" stroke-width="2" opacity=".75"/>
+  <text x="150" y="315" text-anchor="middle" fill="#f0f1eb" font-family="Arial,sans-serif" font-size="14" letter-spacing="3">ПОСТЕР НЕ НАЙДЕН</text>
+  <text x="150" y="342" text-anchor="middle" fill="#929991" font-family="Arial,sans-serif" font-size="11" letter-spacing="2">CINEMASTATS</text>
+</svg>

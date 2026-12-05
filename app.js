@@ -139,6 +139,9 @@ function renderAwards(awards = []) {
 
 function renderCard(film) {
   const displayTitle = film.title_ru || film.title || 'Без названия';
+  const rawPosterPath = typeof film.poster_path === 'string' ? film.poster_path : '';
+  const posterPath = /^\/[a-zA-Z0-9._/-]+$/.test(rawPosterPath) && !rawPosterPath.includes('..') ? rawPosterPath : '';
+  const posterUrl = posterPath ? `https://image.tmdb.org/t/p/w342${posterPath}` : 'assets/poster-placeholder.svg';
   const originalTitleHTML = film.original_title && film.original_title !== displayTitle
     ? `<p class="original">${escapeHTML(film.original_title)}</p>`
     : '';
@@ -147,8 +150,10 @@ function renderCard(film) {
   const awardDetails = scoreComponents ? `Оскар: ${Number(scoreComponents.oscar_award_base || 0).toFixed(2)} × ${Number(scoreComponents.award_multiplier ?? 1).toLocaleString('ru-RU')}; TIFF: ${Number(scoreComponents.tiff_bonus || 0).toFixed(2)}` : '';
   const scoreParts = scoreComponents ? `<p class="score-breakdown" title="${escapeHTML(awardDetails)}">IMDb ${Number(scoreComponents.rating || 0).toFixed(1)} · популярность ${Number(scoreComponents.popularity || 0).toFixed(2)} · награды ${Number(scoreComponents.awards || 0).toFixed(2)}</p>` : '';
   return `<article class="film-card">
-    <h3>${escapeHTML(displayTitle)}</h3>
-    ${originalTitleHTML}
+    <div class="film-card-head">
+      <img class="film-poster${posterPath ? '' : ' is-placeholder'}" src="${escapeHTML(posterUrl)}" alt="Постер фильма «${escapeHTML(displayTitle)}»" data-poster-source="${posterPath ? 'tmdb' : 'fallback'}" loading="lazy" decoding="async" width="78" height="117">
+      <div class="film-heading"><h3>${escapeHTML(displayTitle)}</h3>${originalTitleHTML}</div>
+    </div>
     <dl class="credits">
       ${film.genres?.length ? `<div><dt>Жанры</dt><dd>${film.genres.map(genre => escapeHTML(genreLabel(genre))).join(', ')}</dd></div>` : ''}
       ${film.director ? `<div><dt>Режиссёр</dt><dd>${escapeHTML(film.director)}</dd></div>` : ''}
@@ -161,6 +166,15 @@ function renderCard(film) {
     <div class="importance"><span>ВАЖНОСТЬ</span><strong>${importance}</strong>${scoreParts}</div>
   </article>`;
 }
+
+list.addEventListener('error', event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || image.dataset.posterSource !== 'tmdb') return;
+  image.dataset.posterSource = 'fallback';
+  image.src = 'assets/poster-placeholder.svg';
+  image.alt = `Постер фильма «${image.closest('.film-card')?.querySelector('h3')?.textContent || 'Без названия'}» не загрузился`;
+  image.classList.add('is-placeholder');
+}, true);
 
 function render() {
   const lower = Number(fromYear.value);
