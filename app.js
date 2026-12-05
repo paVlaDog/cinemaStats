@@ -1,6 +1,7 @@
 const films = Array.isArray(window.FILMS) ? window.FILMS : [];
 const list = document.querySelector('#film-list');
 const genreNav = document.querySelector('#genre-nav');
+const sortSelect = document.querySelector('#sort-by');
 const fromYear = document.querySelector('#year-from');
 const toYear = document.querySelector('#year-to');
 const fromYearLabel = document.querySelector('#year-from-label');
@@ -57,6 +58,19 @@ function compareAwards(a, b) {
     || Number(b.result === 'winner') - Number(a.result === 'winner');
 }
 let activeGenre = '';
+let activeSort = 'importance';
+
+function filmSortValue(film) {
+  if (activeSort === 'rating') return Number(film.imdb_rating || 0);
+  if (activeSort === 'popularity') return Number(film.score_components?.popularity || 0);
+  if (activeSort === 'awards') return Number(film.score_components?.awards || 0);
+  return Number(film.importance || 0);
+}
+function compareFilms(a, b) {
+  return filmSortValue(b) - filmSortValue(a)
+    || Number(b.importance || 0) - Number(a.importance || 0)
+    || String(a.title_ru || a.title || '').localeCompare(String(b.title_ru || b.title || ''), 'ru');
+}
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -147,7 +161,7 @@ function render() {
   for (const film of filtered) (grouped.get(film.year) || grouped.set(film.year, []).get(film.year)).push(film);
   const yearsToShow = [...grouped.keys()].sort((a, b) => Number(a) - Number(b));
   list.innerHTML = yearsToShow.map(year => {
-    const yearFilms = grouped.get(year).sort((a, b) => Number(b.importance || 0) - Number(a.importance || 0));
+    const yearFilms = grouped.get(year).sort(compareFilms);
     return `<section class="year-band" aria-labelledby="year-${escapeHTML(year)}">
       <header class="year-heading"><h2 id="year-${escapeHTML(year)}">${escapeHTML(year)}</h2><span>${yearFilms.length} ${yearFilms.length === 1 ? 'ФИЛЬМ' : 'ФИЛЬМОВ'}</span></header>
       <div class="film-rail" tabindex="0" aria-label="Фильмы ${escapeHTML(year)}, прокручивайте по горизонтали">${yearFilms.map(renderCard).join('')}</div>
@@ -204,6 +218,10 @@ genreNav.addEventListener('click', event => {
   if (!button) return;
   activeGenre = button.dataset.genre;
   genreNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
+  render();
+});
+sortSelect.addEventListener('change', () => {
+  activeSort = sortSelect.value;
   render();
 });
 render();
