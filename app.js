@@ -133,7 +133,7 @@ function renderAwards(awards = []) {
     const style = selected ? 'award-tiff' : winner ? 'award-winner' : 'award-nomination';
     const label = `${status}: ${category}`;
     return `<li class="award-chip ${style}" title="${escapeHTML(label)}"><span aria-label="${escapeHTML(label)}">${escapeHTML(category)}</span></li>`;
-  }).join('')}</ul></div>`;
+  }).join('')}<li class="more-item" hidden><button type="button" class="more-button" data-reveal="awards" aria-label="Показать все награды">…</button></li></ul></div>`;
 }
 
 function renderCard(film) {
@@ -156,7 +156,7 @@ function renderCard(film) {
     <dl class="credits">
       ${film.genres?.length ? `<div><dt>Жанры</dt><dd>${film.genres.map(genre => escapeHTML(genreLabel(genre))).join(', ')}</dd></div>` : ''}
       ${film.director ? `<div><dt>Режиссёр</dt><dd>${escapeHTML(film.director)}</dd></div>` : ''}
-      ${film.cast?.length ? `<div class="cast-block"><dt><button type="button" class="reveal-button" data-reveal="cast" aria-expanded="false">В ролях</button></dt><dd class="cast-list">${film.cast.map(escapeHTML).join(', ')}</dd></div>` : ''}
+      ${film.cast?.length ? `<div class="cast-block"><dt><button type="button" class="reveal-button" data-reveal="cast" aria-expanded="false">В ролях</button></dt><dd class="cast-list">${film.cast.map(name => `<span class="cast-name">${escapeHTML(name)}</span>`).join('')}<button type="button" class="more-button cast-more" data-reveal="cast" aria-label="Показать всех актёров" hidden>…</button></dd></div>` : ''}
       ${Number(film.revenue_usd) > 0 ? `<div><dt>Сборы · TMDb</dt><dd>${escapeHTML(formatUSD(Number(film.revenue_usd)))}</dd></div>` : ''}
     </dl>
     ${renderAwards(film.awards)}
@@ -165,21 +165,62 @@ function renderCard(film) {
   </article>`;
 }
 
+function fitCast(card) {
+  const box = card.querySelector('.cast-list');
+  if (!box) return;
+  const names = [...box.querySelectorAll('.cast-name')];
+  const more = box.querySelector('.cast-more');
+  names.forEach(name => { name.hidden = false; });
+  more.hidden = true;
+  if (box.classList.contains('expanded') || !names.length) return;
+  const firstLine = names[0].offsetTop;
+  if (names.every(name => name.offsetTop === firstLine)) return;
+  more.hidden = false;
+  while (names.some(name => !name.hidden && name.offsetTop !== firstLine) || more.offsetTop !== firstLine) {
+    const last = names.findLast(name => !name.hidden);
+    if (!last) break;
+    last.hidden = true;
+  }
+}
+function fitAwards(card) {
+  const box = card.querySelector('.awards');
+  if (!box) return;
+  const awards = [...box.querySelectorAll('.award-chip')];
+  const more = box.querySelector('.more-item');
+  awards.forEach(award => { award.hidden = false; });
+  more.hidden = true;
+  if (box.classList.contains('expanded') || !awards.length) return;
+  const rows = [...new Set(awards.map(award => award.offsetTop))];
+  if (rows.length <= 3) return;
+  const thirdLine = rows[2];
+  more.hidden = false;
+  while (awards.some(award => !award.hidden && award.offsetTop > thirdLine) || more.offsetTop > thirdLine) {
+    const last = awards.findLast(award => !award.hidden);
+    if (!last) break;
+    last.hidden = true;
+  }
+}
+function fitLists() {
+  list.querySelectorAll('.film-card').forEach(card => { fitCast(card); fitAwards(card); });
+}
+window.addEventListener('resize', () => requestAnimationFrame(fitLists));
+if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(fitLists));
+
 list.addEventListener('click', event => {
   const button = event.target.closest('button[data-reveal]');
   if (!button) return;
   const card = button.closest('.film-card');
   const container = card.parentElement;
   const type = button.dataset.reveal;
-  const expanded = button.getAttribute('aria-expanded') !== 'true';
+  const expanded = card.querySelector(`.reveal-button[data-reveal="${type}"]`).getAttribute('aria-expanded') !== 'true';
   const top = card.offsetTop;
   const cards = [...container.children].filter(item => item.classList.contains('film-card') && (container.classList.contains('film-rail') || item.offsetTop === top));
   for (const item of cards) {
     const control = item.querySelector(`button[data-reveal="${type}"]`);
     if (!control) continue;
     control.setAttribute('aria-expanded', String(expanded));
-    if (type === 'cast') item.querySelector('.cast-list').classList.toggle('expanded', expanded);
-    if (type === 'awards') item.querySelector('.awards').classList.toggle('expanded', expanded);
+    if (type === 'cast') { item.querySelector('.cast-list').classList.toggle('expanded', expanded); fitCast(item); }
+    if (type === 'awards') { item.querySelector('.awards').classList.toggle('expanded', expanded); fitAwards(item); }
     if (type === 'score') item.querySelector('.score-content').hidden = !expanded;
   }
 });
@@ -204,6 +245,7 @@ function render() {
   });
   if (ungrouped && filtered.length) {
     list.innerHTML = `<div class="film-grid">${filtered.sort(compareFilms).map(film => renderCard(film)).join('')}</div>`;
+    requestAnimationFrame(fitLists);
     return;
   }
   const grouped = new Map();
@@ -216,6 +258,7 @@ function render() {
       <div class="film-rail" tabindex="0" aria-label="Фильмы ${escapeHTML(year)}, прокручивайте по горизонтали">${yearFilms.map(renderCard).join('')}</div>
     </section>`;
   }).join('') || `<p class="empty">${films.length ? 'По выбранным условиям фильтров фильмов нет.' : 'Публичный каталог пока не загружен. Сначала выберем источник данных, условия которого разрешают публикацию на сайте.'}</p>`;
+  requestAnimationFrame(fitLists);
 }
 
 function syncYearRange(changedControl) {
