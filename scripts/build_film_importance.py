@@ -38,11 +38,9 @@ BEST_PICTURE_NOMINATION_BONUS = 0.2
 CATEGORY_WIN_BONUS = 0.1
 CATEGORY_NOMINATION_BONUS = 0.02
 TIFF_AWARD_CATEGORY = "TIFF TOP 100"
-TIFF_AWARD_BONUS = 2.0
+TIFF_AWARD_BONUS = 1.2
 TIFF_SOURCE_URL = "https://www.tiff08.ca/essential/about/essential100/"
-RATING_COEFFICIENT_WEIGHT = 1.5
-POPULARITY_WEIGHT = 2.0
-SCORE_FORMULA = "(3+sign(imdb_rating-7)*(imdb_rating-7)^2)*1.5 + (log10(imdb_votes)-log10(5000))*2 + oscar_tiff_award_bonus_v6"
+SCORE_FORMULA = "imdb_rating + log2(imdb_votes) + oscar_tiff_award_bonus_v7"
 
 
 def open_tsv(path: Path) -> TextIO:
@@ -225,14 +223,8 @@ def add_tiff_records(path: Path, films: dict[str, dict[str, Any]]) -> int:
     return matched
 
 
-def popularity_coefficient(votes: int) -> float:
-    return math.log10(votes) - math.log10(MINIMUM_VOTES)
-
-
-def rating_coefficient(rating: float) -> float:
-    difference = rating - 7.0
-    sign = (difference > 0) - (difference < 0)
-    return 3.0 + sign * difference**2
+def popularity_log2(votes: int) -> float:
+    return math.log2(votes)
 
 
 def calculate_award_bonuses(awards: list[dict[str, Any]]) -> tuple[float, float]:
@@ -282,16 +274,12 @@ def main() -> None:
     matched_tiff = add_tiff_records(args.tiff, films)
 
     for film in films.values():
-        popularity = popularity_coefficient(film["imdb_votes"])
-        rating_component = rating_coefficient(film["imdb_rating"])
+        popularity = popularity_log2(film["imdb_votes"])
         award_bonus = film["best_picture_bonus"] + film["category_award_bonus"]
         film.update({
-            "rating_coefficient": rating_component,
-            "rating_coefficient_weight": RATING_COEFFICIENT_WEIGHT,
-            "popularity_coefficient": popularity,
-            "popularity_weight": POPULARITY_WEIGHT,
+            "popularity_log2": popularity,
             "award_bonus": award_bonus,
-            "importance": rating_component * RATING_COEFFICIENT_WEIGHT + popularity * POPULARITY_WEIGHT + award_bonus,
+            "importance": film["imdb_rating"] + popularity + award_bonus,
             "awards_json": json.dumps(film.pop("awards"), ensure_ascii=False, separators=(",", ":")),
             "cast": "|".join(film["cast"]),
             "formula": SCORE_FORMULA,
@@ -304,8 +292,7 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fields = [
         "imdb_id", "title", "original_title", "year", "title_type", "genres", "director", "cast",
-        "imdb_rating", "rating_coefficient", "rating_coefficient_weight", "imdb_votes", "imdb_snapshot",
-        "popularity_coefficient", "popularity_weight", "best_picture_bonus",
+        "imdb_rating", "imdb_votes", "imdb_snapshot", "popularity_log2", "best_picture_bonus",
         "category_award_bonus", "award_bonus", "award_wins", "award_nominations", "importance",
         "formula", "source_scope", "awards_json",
     ]

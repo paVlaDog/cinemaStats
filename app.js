@@ -129,11 +129,7 @@ function renderCard(film) {
     : '';
   const importance = Number.isFinite(Number(film.importance)) ? Number(film.importance).toFixed(2) : '—';
   const scoreComponents = film.score_components;
-  const ratingWeight = Number(scoreComponents?.rating_weight ?? 1);
-  const popularityWeight = Number(scoreComponents?.popularity_weight ?? 1);
-  const ratingContribution = Number(scoreComponents?.rating_coefficient ?? scoreComponents?.rating ?? 0) * ratingWeight;
-  const popularityContribution = Number(scoreComponents?.popularity || 0) * popularityWeight;
-  const scoreParts = scoreComponents ? `<p class="score-breakdown">IMDb ×${ratingWeight.toLocaleString('ru-RU')} ${ratingContribution.toFixed(2)} · популярность ×${popularityWeight.toLocaleString('ru-RU')} ${popularityContribution.toFixed(2)} · награды ${Number(scoreComponents.awards || 0).toFixed(2)}</p>` : '';
+  const scoreParts = scoreComponents ? `<p class="score-breakdown">IMDb ${Number(scoreComponents.rating || 0).toFixed(1)} · популярность ${Number(scoreComponents.popularity || 0).toFixed(2)} · награды ${Number(scoreComponents.awards || 0).toFixed(2)}</p>` : '';
   return `<article class="film-card">
     <h3>${escapeHTML(displayTitle)}</h3>
     ${originalTitleHTML}
