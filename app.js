@@ -2,7 +2,7 @@ const films = Array.isArray(window.FILMS) ? window.FILMS : [];
 const list = document.querySelector('#film-list');
 const groupToggle = document.querySelector('#group-toggle');
 let ungrouped = false;
-const genreNav = document.querySelector('#genre-nav');
+const filterPanel = document.querySelector('.advanced-filters-panel');
 const sortSelect = document.querySelector('#sort-by');
 const fromYear = document.querySelector('#year-from');
 const toYear = document.querySelector('#year-to');
@@ -13,7 +13,6 @@ const importanceSlider = document.querySelector('#importance-slider');
 const importanceValue = document.querySelector('#importance-value');
 const importanceSelectedRange = document.querySelector('#importance-range-selected');
 const years = [...new Set(films.map(f => Number(f.year)).filter(Number.isInteger))].sort((a, b) => a - b);
-const genres = [...new Set(films.flatMap(f => Array.isArray(f.genres) ? f.genres : []))].sort((a, b) => a.localeCompare(b, 'ru'));
 const translations = window.CINEMA_TRANSLATIONS || {};
 const genreLabel = genre => translations.genres?.[genre] || genre;
 const awardCategoryLabel = category => {
@@ -62,7 +61,7 @@ function compareAwards(a, b) {
     || Number(a.ceremony || 0) - Number(b.ceremony || 0)
     || Number(b.result === 'winner') - Number(a.result === 'winner');
 }
-let activeGenre = '';
+const selectedFilters = Object.fromEntries(['genre', 'country', 'director', 'actor'].map(type => [type, new Set()]));
 let activeSort = 'importance';
 
 function filmSortValue(film) {
@@ -120,8 +119,70 @@ importanceValue.max = String(maxImportance);
 const defaultImportance = Math.min(maxImportance, Math.max(minImportance, 17));
 importanceSlider.value = String(defaultImportance);
 importanceValue.value = defaultImportance.toFixed(2);
-genreNav.innerHTML = `<button class="genre-chip active" type="button" data-genre="">Все</button>` +
-  genres.map(genre => `<button class="genre-chip" type="button" data-genre="${escapeHTML(genre)}">${escapeHTML(genreLabel(genre))}</button>`).join('');
+const filterDefinitions = {
+  genre: { values: film => film.genres || [], label: genreLabel },
+  country: { values: film => (film.production_countries || []).map(countryLabel).filter(Boolean), label: value => value },
+  director: { values: film => (film.director || '').split(',').map(name => name.trim()).filter(Boolean), label: value => value },
+  actor: { values: film => film.cast || [], label: value => value },
+};
+const filterOptions = Object.fromEntries(Object.entries(filterDefinitions).map(([type, definition]) => {
+  const counts = new Map();
+  films.forEach(film => new Set(definition.values(film)).forEach(value => counts.set(value, (counts.get(value) || 0) + 1)));
+  return [type, [...counts].sort((a, b) => b[1] - a[1] || definition.label(a[0]).localeCompare(definition.label(b[0]), 'ru'))];
+}));
+function drawFilter(type) {
+  const section = filterPanel.querySelector(`[data-filter="${type}"]`);
+  const definition = filterDefinitions[type];
+  const query = section.querySelector('input').value.trim().toLocaleLowerCase('ru');
+  const selected = selectedFilters[type];
+  const matching = filterOptions[type].filter(([value]) => !selected.has(value) && (!query || `${definition.label(value)} ${value}`.toLocaleLowerCase('ru').includes(query)));
+  const chip = (value, isSelected) => `<button type="button" class="genre-chip${isSelected ? ' active' : ''}" data-filter-value="${escapeHTML(value)}" aria-pressed="${isSelected}">${escapeHTML(definition.label(value))}${isSelected ? ' ×' : ''}</button>`;
+  section.querySelector('.selected-filters').innerHTML = [...selected].map(value => chip(value, true)).join('');
+  const options = section.querySelector('.filter-options');
+  const shown = type === 'director' || type === 'actor' ? matching.slice(0, 100) : matching;
+  options.innerHTML = shown.length ? shown.map(([value]) => chip(value, false)).join('') : '<span class="filter-empty">Ничего не найдено</span>';
+  if (shown.length < matching.length) options.insertAdjacentHTML('beforeend', '<span class="filter-empty">Уточните поиск, чтобы увидеть больше имён</span>');
+  const more = section.querySelector('.show-options');
+  if (more) {
+    const expanded = more.getAttribute('aria-expanded') === 'true';
+    options.classList.toggle('show-all', expanded || Boolean(query));
+    more.hidden = Boolean(query) || options.scrollHeight <= options.clientHeight && !expanded;
+    more.textContent = expanded ? 'Свернуть' : 'Показать все …';
+  }
+}
+Object.keys(filterDefinitions).forEach(drawFilter);
+filterPanel.closest('details').addEventListener('toggle', event => {
+  if (event.target.open) requestAnimationFrame(() => Object.keys(filterDefinitions).forEach(drawFilter));
+});
+window.addEventListener('resize', () => {
+  if (filterPanel.closest('details').open) requestAnimationFrame(() => Object.keys(filterDefinitions).forEach(drawFilter));
+});
+filterPanel.addEventListener('input', event => {
+  const section = event.target.closest('.filter-section');
+  if (section) drawFilter(section.dataset.filter);
+});
+filterPanel.addEventListener('click', event => {
+  const section = event.target.closest('.filter-section');
+  if (event.target.id === 'clear-filters') {
+    Object.values(selectedFilters).forEach(selected => selected.clear());
+    Object.keys(filterDefinitions).forEach(drawFilter);
+    render();
+    return;
+  }
+  if (!section) return;
+  const type = section.dataset.filter;
+  const button = event.target.closest('button[data-filter-value]');
+  if (button) {
+    const selected = selectedFilters[type];
+    selected.has(button.dataset.filterValue) ? selected.delete(button.dataset.filterValue) : selected.add(button.dataset.filterValue);
+    drawFilter(type);
+    render();
+  } else if (event.target.closest('.show-options')) {
+    const more = section.querySelector('.show-options');
+    more.setAttribute('aria-expanded', String(more.getAttribute('aria-expanded') !== 'true'));
+    drawFilter(type);
+  }
+});
 
 function renderAwards(awards = []) {
   if (!awards.length) return '';
@@ -240,7 +301,7 @@ function render() {
   const filtered = films.filter(film => {
     const year = Number(film.year);
     return year >= lower && year <= upper && Number(film.importance) >= importanceFloor
-      && (!activeGenre || (film.genres || []).includes(activeGenre));
+      && Object.entries(selectedFilters).every(([type, selected]) => !selected.size || filterDefinitions[type].values(film).some(value => selected.has(value)));
   });
   if (ungrouped && filtered.length) {
     list.innerHTML = `<div class="film-grid">${filtered.sort(compareFilms).map(film => renderCard(film)).join('')}</div>`;
@@ -325,13 +386,6 @@ importanceSlider.addEventListener('input', () => {
 importanceValue.addEventListener('change', () => {
   importanceSlider.value = String(clampNumber(Number(importanceValue.value), minImportance, maxImportance, minImportance));
   syncImportanceRange();
-  render();
-});
-genreNav.addEventListener('click', event => {
-  const button = event.target.closest('button[data-genre]');
-  if (!button) return;
-  activeGenre = button.dataset.genre;
-  genreNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
   render();
 });
 groupToggle.addEventListener('click', () => {
