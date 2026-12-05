@@ -123,10 +123,14 @@ def read_people(paths: tuple[Path, Path, Path], films: dict[str, dict[str, Any]]
             require_columns(reader, path, {"tconst", "ordering", "nconst", "category"})
             for row in reader:
                 film = films.get(row["tconst"])
-                if not film or row["category"] not in {"actor", "actress"}:
+                if not film:
                     continue
-                film["cast"].append((int(row["ordering"]), row["nconst"]))
-                needed_ids.add(row["nconst"])
+                if row["category"] in {"actor", "actress"}:
+                    film["cast"].append((int(row["ordering"]), row["nconst"]))
+                    needed_ids.add(row["nconst"])
+                elif row["category"] == "self":
+                    film.setdefault("self_cast", []).append((int(row["ordering"]), row["nconst"]))
+                    needed_ids.add(row["nconst"])
 
     names: dict[str, str] = {}
     with open_tsv(names_path) as source:
@@ -137,7 +141,10 @@ def read_people(paths: tuple[Path, Path, Path], films: dict[str, dict[str, Any]]
                 names[row["nconst"]] = row["primaryName"]
     for film in films.values():
         film["director"] = ", ".join(names[person] for person in film["director_ids"] if person in names)
-        film["cast"] = [names[person] for _, person in sorted(film["cast"]) if person in names][:8]
+        # Documentaries often credit participants as "self" instead of actor/actress.
+        # Use those names only when the title has no conventional cast credits.
+        credits = film["cast"] or film.get("self_cast", [])
+        film["cast"] = [names[person] for _, person in sorted(credits) if person in names][:8]
 
 
 def add_oscar_records(path: Path, films: dict[str, dict[str, Any]]) -> int:

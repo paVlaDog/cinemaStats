@@ -73,7 +73,13 @@
     {"year":2026,"source_title":"BLEACH: Thousand-Year Blood War - The Calamity","title_ru":"Блич: Тысячелетняя кровавая война — Катастрофа","alternatives_ru":["Бедствие"]},
     {"year":2018,"source_title":"96","title_ru":"96"},
     {"year":2019,"source_title":"1917","title_ru":"1917"},
-    {"year":1990,"source_title":"Mother","director":"Gleb Panfilov","title_ru":"Мать"}
+    {"year":1990,"source_title":"Mother","director":"Gleb Panfilov","title_ru":"Мать"},
+    {"year":2004,"source_title":"Black Friday","title_ru":"Черная пятница"},
+    {"year":2004,"source_title":"G.O.R.A.","title_ru":"Космический элемент: Эпизод X"},
+    {"year":2012,"source_title":"Paan Singh Tomar","title_ru":"Паан Сингх Томар"},
+    {"year":2018,"source_title":"Pariyerum Perumal","title_ru":"Париерум Перумал","alternatives_ru":["Парьерум Перумал"]},
+    {"year":2019,"source_title":"Asuran","title_ru":"Демон"},
+    {"year":2022,"source_title":"Karthikeya 2","title_ru":"Картикея 2"}
   ],
   "review": [
     {"year":1989,"source_title":"A Northern Story of Valor","title_candidate":"Северная повесть","reason":"В сообщении автора отмечено как вероятный вариант; не считать подтверждённым названием."},

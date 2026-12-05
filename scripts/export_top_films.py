@@ -60,6 +60,14 @@ def load_existing_catalog_ids(path: Path) -> set[str]:
     return ids
 
 
+def load_include_ids(path: Path) -> set[str]:
+    with path.open("r", encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        if not reader.fieldnames or "imdb_id" not in reader.fieldnames:
+            raise ValueError(f"{path} must contain an imdb_id column")
+        return {row["imdb_id"].strip() for row in reader if row.get("imdb_id", "").strip()}
+
+
 def get_manual_title(
     title: str, original_title: str, director: str, year: int, overrides: list[dict[str, Any]]
 ) -> dict[str, Any] | None:
@@ -187,14 +195,20 @@ def main() -> None:
     parser.add_argument("--title-overrides", type=Path, default=DEFAULT_TITLE_OVERRIDES, help="Reviewed Russian-title overrides")
     parser.add_argument("--per-year", type=int, default=MAX_PER_YEAR, help="Maximum exported films per year")
     parser.add_argument("--preserve-existing-catalog", action="store_true", help="Keep the current data.js IMDb ID selection instead of choosing a new top list")
+    parser.add_argument("--include-csv", type=Path, help="Add IMDb IDs from a local review CSV and preserve every current catalog film")
     args = parser.parse_args()
     if args.per_year < 1:
         raise ValueError("--per-year must be at least 1")
     if not args.input.is_file():
         raise FileNotFoundError(f"Input file not found: {args.input}")
-    preserve_ids = load_existing_catalog_ids(args.output) if args.preserve_existing_catalog else None
+    preserve_ids = load_existing_catalog_ids(args.output) if args.preserve_existing_catalog or args.include_csv else None
+    if args.include_csv:
+        preserve_ids.update(load_include_ids(args.include_csv))
     count = export(args.input, args.output, args.per_year, args.tmdb_cache, args.title_cache, args.title_overrides, preserve_ids)
-    selection = "from the existing catalog" if preserve_ids is not None else f"up to {args.per_year} per year"
+    if args.include_csv:
+        selection = f"current catalog plus IMDb IDs from {args.include_csv}"
+    else:
+        selection = "from the existing catalog" if preserve_ids is not None else f"up to {args.per_year} per year"
     print(f"Exported {count:,} films ({selection}) to {args.output}")
 
 
